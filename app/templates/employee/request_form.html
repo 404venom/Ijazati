@@ -1,0 +1,360 @@
+{% extends "base.html" %}
+{% block content %}
+<div class="py-10 px-4 sm:px-6 lg:px-8 max-w-4xl mx-auto">
+    <div class="bg-white rounded-2xl shadow-xl border border-gray-100 overflow-hidden">
+        <!-- En-tête -->
+        <div class="bg-gradient-to-r from-indigo-50 to-white px-8 py-6 border-b border-indigo-100">
+            <div class="flex items-center gap-3">
+                <div class="p-2 bg-indigo-100 rounded-xl">
+                    <svg class="w-6 h-6 text-indigo-700" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                        <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M8 7V3m8 4V3m-9 8h10M5 21h14a2 2 0 002-2V7a2 2 0 00-2-2H5a2 2 0 00-2 2v12a2 2 0 002 2z" />
+                    </svg>
+                </div>
+                <div>
+                    <h1 class="text-2xl font-bold text-gray-900 tracking-tight">Demande de congé</h1>
+                    <p class="text-sm text-gray-600 mt-0.5">Remplissez le formulaire ci‑dessous pour soumettre votre demande</p>
+                </div>
+            </div>
+        </div>
+
+        <div class="p-8">
+            <form hx-post="/employee/request" hx-target="#result-area" hx-swap="innerHTML" enctype="multipart/form-data" class="space-y-6" onsubmit="return validateForm()">
+                <!-- Type de congé -->
+                <div>
+                    <label class="block text-sm font-semibold text-gray-800 mb-1">Type de congé <span class="text-red-500">*</span></label>
+                    <select name="leave_type" id="leave-type" required class="w-full px-4 py-2.5 border border-gray-300 rounded-xl shadow-sm focus:outline-none focus:ring-2 focus:ring-indigo-500 focus:border-indigo-500">
+                        <option value="annual">📆 Congés annuels</option>
+                        <option value="sick">🩺 Maladie</option>
+                        <option value="seniority">🏅 Ancienneté</option>
+                        <option value="exceptional">⭐ Exceptionnel</option>
+                        <option value="unpaid">💸 Sans solde</option>
+                        <option value="maternity">🤱 Congé de maternité</option>
+                    </select>
+                </div>
+
+                <!-- Dates avec Flatpickr -->
+                <div class="grid grid-cols-1 md:grid-cols-2 gap-5">
+                    <div>
+                        <label class="block text-sm font-semibold text-gray-800 mb-1">Date de début <span class="text-red-500">*</span></label>
+                        <input type="text" name="start_date" id="start-date" required class="w-full px-4 py-2.5 border border-gray-300 rounded-xl shadow-sm focus:outline-none focus:ring-2 focus:ring-indigo-500 focus:border-indigo-500" placeholder="JJ/MM/AAAA">
+                    </div>
+                    <div>
+                        <label class="block text-sm font-semibold text-gray-800 mb-1">Date de fin <span class="text-red-500">*</span></label>
+                        <input type="text" name="end_date" id="end-date" required class="w-full px-4 py-2.5 border border-gray-300 rounded-xl shadow-sm focus:outline-none focus:ring-2 focus:ring-indigo-500 focus:border-indigo-500" placeholder="JJ/MM/AAAA">
+                    </div>
+                </div>
+
+                <!-- Demi-journées (amélioré) -->
+                <div id="half-day-container" class="hidden">
+                    <label class="block text-sm font-semibold text-gray-800 mb-2">Demi-journées (optionnel)</label>
+                    <div class="flex flex-wrap gap-4">
+                        <label class="inline-flex items-center">
+                            <input type="checkbox" name="half_day_start" value="true" class="half-day-check h-4 w-4 text-indigo-600 focus:ring-indigo-500 border-gray-300">
+                            <span class="ml-2 text-sm text-gray-700">Demi-journée le premier jour (matin)</span>
+                        </label>
+                        <label class="inline-flex items-center">
+                            <input type="checkbox" name="half_day_end" value="true" class="half-day-check h-4 w-4 text-indigo-600 focus:ring-indigo-500 border-gray-300">
+                            <span class="ml-2 text-sm text-gray-700">Demi-journée le dernier jour (après-midi)</span>
+                        </label>
+                    </div>
+                    <p class="text-xs text-gray-500 mt-1">⚠️ Cochez une case si vous souhaitez ne prendre qu'une demi-journée le premier ou le dernier jour.</p>
+                </div>
+
+                <!-- Modèle de motif (dropdown) -->
+                <div>
+                    <label class="block text-sm font-semibold text-gray-800 mb-1">Modèle de motif (optionnel)</label>
+                    <select id="reason-template" class="w-full px-4 py-2.5 border border-gray-300 rounded-xl">
+                        <option value="">-- Choisir un modèle --</option>
+                        <option value="Repos annuel">Repos annuel</option>
+                        <option value="Maladie">Maladie</option>
+                        <option value="Mariage">Mariage</option>
+                        <option value="Décès dans la famille">Décès dans la famille</option>
+                        <option value="Naissance d'un enfant">Naissance d'un enfant</option>
+                        <option value="Pèlerinage (Hajj)">Pèlerinage (Hajj)</option>
+                    </select>
+                </div>
+
+                <!-- Motif principal -->
+                <div>
+                    <label class="block text-sm font-semibold text-gray-800 mb-1">Motif <span class="text-red-500">*</span></label>
+                    <textarea name="reason" id="reason" rows="3" required class="w-full px-4 py-2.5 border border-gray-300 rounded-xl shadow-sm focus:outline-none focus:ring-2 focus:ring-indigo-500 focus:border-indigo-500" placeholder="Indiquez la raison de votre demande..."></textarea>
+                </div>
+
+                <!-- Remarques -->
+                <div>
+                    <label class="block text-sm font-semibold text-gray-800 mb-1">Remarques supplémentaires</label>
+                    <textarea name="remarks" rows="2" class="w-full px-4 py-2.5 border border-gray-300 rounded-xl" placeholder="Informations pour le gestionnaire..."></textarea>
+                </div>
+
+                <!-- Champs dynamiques selon type -->
+                <div id="dynamic-fields" class="space-y-4"></div>
+
+                <!-- Jours ouvrés calculés et aperçu solde -->
+                <div class="bg-indigo-50/50 rounded-xl p-3 border border-indigo-100 flex items-center justify-between">
+                    <span class="text-sm font-medium text-gray-700">📅 Jours ouvrés demandés :</span>
+                    <span id="workday-count" class="text-lg font-bold text-indigo-700 bg-white px-3 py-1 rounded-lg shadow-sm">0</span>
+                </div>
+                <div id="balance-preview" class="text-sm text-gray-600 text-center mt-2 hidden">
+                    Après cette demande, il vous restera <span id="remaining-after" class="font-bold text-indigo-600">0</span> jour(s) sur ce type de congé.
+                </div>
+
+                <!-- Soldes disponibles -->
+                <div class="bg-gradient-to-br from-gray-50 to-gray-100 rounded-xl p-5 border border-gray-200">
+                    <h3 class="flex items-center gap-2 text-base font-bold text-gray-800 mb-3">
+                        <svg class="w-5 h-5 text-indigo-600" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9 12l2 2 4-4m5.618-4.016A11.955 11.955 0 0112 2.944a11.955 11.955 0 01-8.618 3.04A12.02 12.02 0 003 9c0 5.591 3.824 10.29 9 11.622 5.176-1.332 9-6.03 9-11.622 0-1.042-.133-2.052-.382-3.016z" /></svg>
+                        Vos soldes disponibles
+                    </h3>
+                    <div class="grid grid-cols-2 md:grid-cols-4 gap-4 text-sm" id="soldes-container">
+                        <div class="bg-white rounded-lg p-2 text-center shadow-sm" data-type="annual">
+                            <div class="font-semibold text-gray-600">Annuel</div>
+                            <div class="text-xl font-bold text-indigo-600">{{ user.annual_leave_remaining }}j</div>
+                        </div>
+                        <div class="bg-white rounded-lg p-2 text-center shadow-sm" data-type="sick">
+                            <div class="font-semibold text-gray-600">Maladie</div>
+                            <div class="text-xl font-bold text-indigo-600">{{ user.sick_leave_remaining }}j</div>
+                        </div>
+                        <div class="bg-white rounded-lg p-2 text-center shadow-sm" data-type="seniority">
+                            <div class="font-semibold text-gray-600">Ancienneté</div>
+                            <div class="text-xl font-bold text-indigo-600">{{ user.seniority_leave_remaining }}j</div>
+                        </div>
+                        <div class="bg-white rounded-lg p-2 text-center shadow-sm" data-type="exceptional">
+                            <div class="font-semibold text-gray-600">Exceptionnel</div>
+                            <div class="text-xl font-bold text-indigo-600">{{ user.exceptional_leave_remaining }}j</div>
+                        </div>
+                    </div>
+                    <p class="text-xs text-gray-500 mt-3 text-center">📌 Congés sans solde et maternité sans limite.</p>
+                </div>
+
+                <!-- Pièce jointe améliorée -->
+                <div>
+                    <label class="block text-sm font-semibold text-gray-800 mb-1">Pièce jointe</label>
+                    <div class="flex items-center gap-2">
+                        <label class="cursor-pointer bg-indigo-50 hover:bg-indigo-100 text-indigo-700 py-2 px-4 rounded-lg text-sm font-semibold transition">
+                            Choisir un fichier
+                            <input type="file" name="attachment" id="attachment-file" class="hidden" accept=".pdf,.jpg,.jpeg,.png">
+                        </label>
+                        <span id="attachment-name" class="text-sm text-gray-500">Aucun fichier sélectionné</span>
+                    </div>
+                    <div id="attachment-preview" class="mt-2 hidden">
+                        <img id="image-preview" class="max-h-20 rounded border" src="" alt="Aperçu">
+                    </div>
+                </div>
+
+                <div class="pt-4">
+                    <button type="submit" class="w-full md:w-auto inline-flex justify-center items-center gap-2 bg-indigo-600 hover:bg-indigo-700 text-white font-semibold py-3 px-8 rounded-xl shadow-md transition">
+                        <svg class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 4v16m8-8H4" /></svg>
+                        Envoyer la demande
+                    </button>
+                </div>
+            </form>
+
+            <div id="result-area" class="mt-6"></div>
+        </div>
+    </div>
+</div>
+
+<!-- Librairies tierces -->
+<link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/flatpickr/dist/flatpickr.min.css">
+<script src="https://cdn.jsdelivr.net/npm/flatpickr"></script>
+<script src="https://cdn.jsdelivr.net/npm/flatpickr/dist/l10n/fr.js"></script>
+
+<script>
+    // Soldes depuis le template
+    const soldes = {
+        annual: {{ user.annual_leave_remaining }},
+        sick: {{ user.sick_leave_remaining }},
+        seniority: {{ user.seniority_leave_remaining }},
+        exceptional: {{ user.exceptional_leave_remaining }}
+    };
+
+    // Jours fériés marocains (fournis par le backend via une API, mais pour le front on peut les déduire)
+    // On utilisera plutôt l'API de vérification de conflit pour éviter duplication.
+
+    // Initialisation de Flatpickr (weekends désactivés)
+    const fpStart = flatpickr("#start-date", {
+        locale: "fr",
+        dateFormat: "Y-m-d",
+        disable: [
+            function(date) {
+                // Désactiver vendredi (5) et samedi (6) en JS (dimanche=0, samedi=6)
+                return date.getDay() === 5 || date.getDay() === 6;
+            }
+        ],
+        onChange: function(selectedDates, dateStr, instance) {
+            fpEnd.set("minDate", dateStr);
+            updateWorkdayCount();
+        }
+    });
+    const fpEnd = flatpickr("#end-date", {
+        locale: "fr",
+        dateFormat: "Y-m-d",
+        disable: [
+            function(date) {
+                return date.getDay() === 5 || date.getDay() === 6;
+            }
+        ],
+        onChange: function() { updateWorkdayCount(); }
+    });
+
+    // Génération des champs dynamiques selon type de congé
+    function updateDynamicFields() {
+        const leaveType = document.getElementById('leave-type').value;
+        const container = document.getElementById('dynamic-fields');
+        container.innerHTML = '';
+
+        if (leaveType === 'sick') {
+            container.innerHTML = `
+                <div class="bg-yellow-50 p-4 rounded-xl border border-yellow-200">
+                    <label class="block text-sm font-semibold text-gray-800 mb-2">Certificat médical (obligatoire) <span class="text-red-500">*</span></label>
+                    <input type="file" name="medical_certificate" accept=".pdf,.jpg,.jpeg,.png" required class="w-full text-sm text-gray-500 file:mr-4 file:py-2 file:px-4 file:rounded-lg file:border-0 file:bg-red-50 file:text-red-700">
+                    <p class="text-xs text-gray-500 mt-1">PDF, JPG, PNG max 5 Mo</p>
+                </div>
+            `;
+        } else if (leaveType === 'maternity') {
+            container.innerHTML = `
+                <div class="bg-pink-50 p-4 rounded-xl border border-pink-200">
+                    <label class="block text-sm font-semibold text-gray-800 mb-2">Date prévue d'accouchement <span class="text-red-500">*</span></label>
+                    <input type="date" name="due_date" required class="w-full px-4 py-2 border rounded-lg">
+                    <label class="block text-sm font-semibold text-gray-800 mt-3 mb-2">Certificat médical (obligatoire)</label>
+                    <input type="file" name="medical_certificate" accept=".pdf,.jpg,.jpeg,.png" required class="w-full text-sm">
+                </div>
+            `;
+        } else if (leaveType === 'exceptional') {
+            container.innerHTML = `
+                <div class="bg-purple-50 p-4 rounded-xl border border-purple-200">
+                    <label class="block text-sm font-semibold text-gray-800 mb-2">Type d'événement <span class="text-red-500">*</span></label>
+                    <select name="event_type" required class="w-full px-4 py-2 border rounded-lg">
+                        <option value="mariage">Mariage</option>
+                        <option value="deces">Décès d'un proche</option>
+                        <option value="naissance">Naissance d'un enfant</option>
+                        <option value="pelerinage">Pèlerinage</option>
+                        <option value="autre">Autre</option>
+                    </select>
+                </div>
+            `;
+        } else if (leaveType === 'unpaid') {
+            container.innerHTML = `
+                <div class="bg-gray-50 p-4 rounded-xl border border-gray-200">
+                    <label class="block text-sm font-semibold text-gray-800 mb-2">Justification du congé sans solde <span class="text-red-500">*</span></label>
+                    <textarea name="unpaid_justification" rows="2" required class="w-full px-4 py-2 border rounded-lg" placeholder="Expliquez pourquoi vous sollicitez un congé sans solde..."></textarea>
+                </div>
+            `;
+        }
+    }
+
+    // Mise à jour du compteur de jours et aperçu solde
+    async function updateWorkdayCount() {
+        const start = document.getElementById('start-date').value;
+        const end = document.getElementById('end-date').value;
+        if (!start || !end) return;
+
+        const halfStart = document.querySelector('input[name="half_day_start"]')?.checked || false;
+        const halfEnd = document.querySelector('input[name="half_day_end"]')?.checked || false;
+
+        // Appel backend pour calcul réel (inclut jours fériés)
+        const resp = await fetch(`/employee/calculate-days?start=${start}&end=${end}&half_start=${halfStart}&half_end=${halfEnd}`);
+        const data = await resp.json();
+        const days = data.workdays;
+        document.getElementById('workday-count').innerText = days;
+
+        // Aperçu solde
+        const leaveType = document.getElementById('leave-type').value;
+        if (soldes.hasOwnProperty(leaveType)) {
+            const remaining = soldes[leaveType] - days;
+            const previewDiv = document.getElementById('balance-preview');
+            if (remaining >= 0) {
+                document.getElementById('remaining-after').innerText = remaining;
+                previewDiv.classList.remove('hidden');
+            } else {
+                previewDiv.classList.add('hidden');
+            }
+        } else {
+            document.getElementById('balance-preview').classList.add('hidden');
+        }
+
+        // Vérification conflit
+        const conflictCheck = await fetch(`/employee/check-conflict?start_date=${start}&end_date=${end}`);
+        const conflictData = await conflictCheck.json();
+        let warningDiv = document.getElementById('conflict-warning');
+        if (conflictData.has_conflict) {
+            if (!warningDiv) {
+                warningDiv = document.createElement('div');
+                warningDiv.id = 'conflict-warning';
+                warningDiv.className = 'mt-2 p-2 bg-red-100 text-red-700 rounded-lg text-sm';
+                document.querySelector('#half-day-container').after(warningDiv);
+            }
+            warningDiv.textContent = conflictData.message;
+        } else if (warningDiv) {
+            warningDiv.remove();
+        }
+    }
+
+    // Prévisualisation du fichier joint
+    document.getElementById('attachment-file').addEventListener('change', function(e) {
+        const file = e.target.files[0];
+        const nameSpan = document.getElementById('attachment-name');
+        if (file) {
+            nameSpan.textContent = file.name;
+            if (file.type.startsWith('image/')) {
+                const reader = new FileReader();
+                reader.onload = function(ev) {
+                    const img = document.getElementById('image-preview');
+                    img.src = ev.target.result;
+                    document.getElementById('attachment-preview').classList.remove('hidden');
+                };
+                reader.readAsDataURL(file);
+            } else {
+                document.getElementById('attachment-preview').classList.add('hidden');
+            }
+        } else {
+            nameSpan.textContent = 'Aucun fichier sélectionné';
+            document.getElementById('attachment-preview').classList.add('hidden');
+        }
+    });
+
+    // Modèle de motif
+    document.getElementById('reason-template').addEventListener('change', function(e) {
+        if (e.target.value) {
+            document.getElementById('reason').value = e.target.value;
+        }
+    });
+
+    // Écouteurs
+    document.getElementById('leave-type').addEventListener('change', function() {
+        updateDynamicFields();
+        updateWorkdayCount();
+        // Afficher/masquer la section demi-journée selon si la période > 1 jour ?
+        // On laisse visible pour l'instant
+    });
+    document.querySelectorAll('.half-day-check').forEach(cb => cb.addEventListener('change', updateWorkdayCount));
+    document.getElementById('start-date').addEventListener('change', updateWorkdayCount);
+    document.getElementById('end-date').addEventListener('change', updateWorkdayCount);
+
+    // Validation finale
+    function validateForm() {
+        const start = document.getElementById('start-date').value;
+        const end = document.getElementById('end-date').value;
+        if (!start || !end) {
+            alert("Veuillez sélectionner les dates.");
+            return false;
+        }
+        const conflictWarning = document.getElementById('conflict-warning');
+        if (conflictWarning) {
+            alert("Vous avez un conflit avec un congé approuvé. Modifiez vos dates.");
+            return false;
+        }
+        const daysSpan = document.getElementById('workday-count').innerText;
+        const days = parseFloat(daysSpan);
+        const leaveType = document.getElementById('leave-type').value;
+        if (soldes.hasOwnProperty(leaveType) && days > soldes[leaveType]) {
+            alert("Solde insuffisant pour ce type de congé.");
+            return false;
+        }
+        return true;
+    }
+
+    // Initialisation
+    updateDynamicFields();
+    updateWorkdayCount();
+</script>
+{% endblock %}

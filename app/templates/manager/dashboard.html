@@ -1,0 +1,76 @@
+{% extends "base.html" %}
+{% block title %}Tableau de bord - Chef de service{% endblock %}
+{% block content %}
+<div class="p-6 max-w-7xl mx-auto">
+    <h1 class="text-2xl font-bold mb-6">Tableau de bord - Service {{ manager.service }}</h1>
+    
+    <!-- Cartes statistiques -->
+    <div class="grid grid-cols-1 md:grid-cols-3 gap-6 mb-8">
+        <div class="bg-white dark:bg-gray-800 rounded-xl shadow p-5">
+            <div class="text-3xl font-bold text-blue-600">{{ stats.total_agents }}</div>
+            <div class="text-gray-600">Agents dans le service</div>
+        </div>
+        <div class="bg-white dark:bg-gray-800 rounded-xl shadow p-5">
+            <div class="text-3xl font-bold text-yellow-600">{{ stats.pending_requests }}</div>
+            <div class="text-gray-600">Demandes en attente</div>
+        </div>
+        <div class="bg-white dark:bg-gray-800 rounded-xl shadow p-5">
+            <div class="text-3xl font-bold text-red-600">{{ stats.absents_today }}</div>
+            <div class="text-gray-600">Absents aujourd'hui</div>
+        </div>
+    </div>
+    
+    <!-- Liste des absents du jour -->
+    <div class="bg-white dark:bg-gray-800 rounded-xl shadow p-5 mb-8">
+        <h2 class="text-xl font-bold mb-4">Absents aujourd'hui</h2>
+        {% if absents_today %}
+        <ul class="list-disc list-inside">
+            {% for agent in absents_today %}
+            <li>{{ agent.prenom }} {{ agent.nom }}</li>
+            {% endfor %}
+        </ul>
+        {% else %}
+        <p class="text-gray-500">Aucun absent aujourd'hui.</p>
+        {% endif %}
+    </div>
+    
+    <!-- Dernières demandes -->
+    <div class="bg-white dark:bg-gray-800 rounded-xl shadow p-5">
+        <h2 class="text-xl font-bold mb-4">Dernières demandes</h2>
+        <div class="overflow-x-auto">
+            <table class="min-w-full">
+                <thead class="bg-gray-100">
+                    <tr>
+                        <th class="px-4 py-2">Agent</th>
+                        <th>Type</th>
+                        <th>Dates</th>
+                        <th>Statut</th>
+                        <th>Action</th>
+                    </tr>
+                </thead>
+                <tbody>
+                    {% for req in recent_requests %}
+                    <tr class="border-b">
+                        <td class="px-4 py-2">{{ req.user_fullname }}</td>
+                        <td>{{ req.leave_type }}</td>
+                        <td>{{ req.start_date.strftime('%d/%m') }} → {{ req.end_date.strftime('%d/%m/%Y') }}</td>
+                        <td>
+                            {% if req.status == 'pending' %}
+                            <span class="bg-yellow-200 text-yellow-800 px-2 py-1 rounded">En attente</span>
+                            {% elif req.status == 'approved' %}
+                            <span class="bg-green-200 text-green-800 px-2 py-1 rounded">Approuvé</span>
+                            {% else %}
+                            <span class="bg-red-200 text-red-800 px-2 py-1 rounded">Refusé</span>
+                            {% endif %}
+                        </td>
+                        <td>
+                            <a href="/manager/request/{{ req.id }}" class="text-blue-600 hover:underline">Voir</a>
+                        </td>
+                    </tr>
+                    {% endfor %}
+                </tbody>
+            </table>
+        </div>
+    </div>
+</div>
+{% endblock %}

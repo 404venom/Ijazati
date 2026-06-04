@@ -1,0 +1,322 @@
+{% extends "base.html" %}
+{% block title %}Mon Espace Personnel{% endblock %}
+
+{% block content %}
+<div class="py-8 px-4 sm:px-6 lg:px-8 max-w-7xl mx-auto bg-gray-50/50 min-h-screen">
+    
+    <!-- 1. HEADER HUMAIN & CONTEXTUEL -->
+    <div class="mb-8 flex flex-col md:flex-row md:items-center md:justify-between gap-4 bg-white p-6 rounded-2xl border border-gray-100 shadow-sm">
+        <div class="flex items-center gap-4">
+            {% if user.avatar_filename %}
+                <img src="/uploads/{{ user.avatar_filename }}" alt="Avatar" class="w-16 h-16 rounded-full object-cover ring-4 ring-indigo-50">
+            {% else %}
+                <div class="w-16 h-16 rounded-full bg-gradient-to-br from-indigo-500 to-purple-600 flex items-center justify-center text-white text-xl font-bold shadow-sm">
+                    {{ user.prenom[0] }}{{ user.nom[0] }}
+                </div>
+            {% endif %}
+            <div>
+                <h1 class="text-2xl font-bold text-gray-900 tracking-tight" id="greeting-text">Bonjour, {{ user.prenom }}</h1>
+                <p class="text-sm text-gray-500 mt-0.5">{{ user.service }} • {{ anciennete }} an(s) d'ancienneté</p>
+            </div>
+        </div>
+        
+        <!-- Badge Prochain Jour Férié intégré -->
+        <div class="flex items-center gap-3 bg-indigo-50/60 px-4 py-3 rounded-xl border border-indigo-100/80 self-start md:self-center">
+            <svg class="w-5 h-5 text-indigo-600" fill="none" stroke="currentColor" viewBox="0 0 24 24" xmlns="http://www.w3.org/2000/svg">
+                <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M8 7V3m8 4V3m-9 8h10M5 21h14a2 2 0 002-2V7a2 2 0 002-2H5a2 2 0 00-2 2v12a2 2 0 002 2z"></path>
+            </svg>
+            <div>
+                <p class="text-xs text-indigo-600 font-semibold uppercase tracking-wider">Prochain jour férié</p>
+                <p id="next-holiday" class="text-sm font-medium text-indigo-900">Chargement...</p>
+            </div>
+        </div>
+    </div>
+
+    <!-- ALERTES CONTEXTUELLES -->
+    {% if user.annual_leave_remaining < 5 and user.annual_leave_remaining > 0 %}
+    <div class="mb-6 p-4 bg-amber-50 border border-amber-200/60 rounded-xl flex items-start gap-3 text-amber-800 text-sm shadow-sm animate-pulse">
+        <svg class="w-5 h-5 text-amber-600 shrink-0 mt-0.5" fill="none" stroke="currentColor" viewBox="0 0 24 24" xmlns="http://www.w3.org/2000/svg">
+            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 9v2m0 4h.01m-6.938 4h13.856c1.54 0 2.502-1.667 1.732-3L13.732 4c-.77-1.333-2.694-1.333-3.464 0L3.34 16c-.77 1.333.192 3 1.732 3z"></path>
+        </svg>
+        <div>
+            <span class="font-semibold">Solde annuel faible :</span> Il ne vous reste que {{ user.annual_leave_remaining }} jours de congés. Pensez à planifier vos repos.
+        </div>
+    </div>
+    {% endif %}
+
+    <!-- 2. LA GRILLE PRINCIPALE (LAYOUT 3 COLONNES SUR PC) -->
+    <div class="grid grid-cols-1 lg:grid-cols-12 gap-6">
+        
+        <!-- COLONNE GAUCHE : Mon Temps & Présence (4 Colonnes) -->
+        <div class="lg:col-span-4 space-y-6">
+            
+            <!-- Widget Pointage Épuré -->
+            <div class="bg-white rounded-2xl shadow-sm border border-gray-100 p-5 transition-all hover:shadow-md">
+                <div class="flex items-center justify-between mb-4">
+                    <div class="flex items-center gap-2">
+                        <svg class="w-4 h-4 text-gray-400" fill="none" stroke="currentColor" viewBox="0 0 24 24" xmlns="http://www.w3.org/2000/svg">
+                            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 8v4l3 3m6-3a9 9 0 11-18 0 9 9 0 0118 0z"></path>
+                        </svg>
+                        <h2 class="text-sm font-bold text-gray-400 uppercase tracking-wider">Présence & Pointage</h2>
+                    </div>
+                    <span class="flex h-2 w-2 relative">
+                        <span class="animate-ping absolute inline-flex h-full w-full rounded-full bg-emerald-400 opacity-75"></span>
+                        <span class="relative inline-flex rounded-full h-2 w-2 bg-emerald-500"></span>
+                    </span>
+                </div>
+                
+                <div id="attendance-status" class="py-3 text-center rounded-xl bg-gray-50 border border-gray-100 mb-4">
+                    <div class="text-gray-400 text-sm">Vérification du statut...</div>
+                </div>
+                
+                <div class="flex gap-3">
+                    <button id="check-in-btn" class="flex-1 bg-emerald-600 hover:bg-emerald-700 text-white font-medium py-2.5 px-4 rounded-xl transition-all shadow-sm shadow-emerald-200 hidden flex items-center justify-center gap-2">
+                        <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24" xmlns="http://www.w3.org/2000/svg">
+                            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M11 16l-4-4m0 0l4-4m-4 4h14m-5 4v1a3 3 0 01-3 3H6a3 3 0 01-3-3V7a3 3 0 013-3h7a3 3 0 013 3v1"></path>
+                        </svg>
+                        Check‑in
+                    </button>
+                    <button id="check-out-btn" class="flex-1 bg-rose-600 hover:bg-rose-700 text-white font-medium py-2.5 px-4 rounded-xl transition-all shadow-sm shadow-rose-200 hidden flex items-center justify-center gap-2">
+                        <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24" xmlns="http://www.w3.org/2000/svg">
+                            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M17 16l4-4m0 0l-4-4m4 4H7m6 4v1a3 3 0 01-3 3H6a3 3 0 01-3-3V7a3 3 0 013-3h4a3 3 0 013 3v1"></path>
+                        </svg>
+                        Check‑out
+                    </button>
+                </div>
+            </div>
+
+            <!-- Droits & Soldes -->
+            <div class="bg-white rounded-2xl shadow-sm border border-gray-100 p-5">
+                <div class="flex items-center gap-2 mb-4">
+                    <svg class="w-4 h-4 text-gray-400" fill="none" stroke="currentColor" viewBox="0 0 24 24" xmlns="http://www.w3.org/2000/svg">
+                        <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9 19v-6a2 2 0 00-2-2H5a2 2 0 00-2 2v6a2 2 0 002 2h2a2 2 0 002-2zm0 0V9a2 2 0 012-2h2a2 2 0 012 2v10m-6 0a2 2 0 002 2h2a2 2 0 002-2m0 0V5a2 2 0 012-2h2a2 2 0 012 2v14a2 2 0 01-2 2h-2a2 2 0 01-2-2z"></path>
+                    </svg>
+                    <h2 class="text-sm font-bold text-gray-400 uppercase tracking-wider">Mes Droits Restants</h2>
+                </div>
+                <div class="space-y-4">
+                    {% for leave_type, remaining, color, max_days, label in [
+                        ('annual', user.annual_leave_remaining, 'indigo', 22, 'Congés Annuels'),
+                        ('sick', user.sick_leave_remaining, 'emerald', 30, 'Congés Maladie'),
+                        ('seniority', user.seniority_leave_remaining, 'amber', 10, 'Ancienneté'),
+                        ('exceptional', user.exceptional_leave_remaining, 'purple', 5, 'Exceptionnels')
+                    ] %}
+                    <div class="group">
+                        <div class="flex justify-between items-center text-sm mb-1.5">
+                            <span class="font-medium text-gray-700 group-hover:text-gray-900 transition-colors">{{ label }}</span>
+                            <span class="font-bold text-{{ color }}-600 bg-{{ color }}-50 px-2 py-0.5 rounded-lg text-xs">{{ remaining }} / {{ max_days }} j</span>
+                        </div>
+                        <div class="w-full bg-gray-100 rounded-full h-2">
+                            <div class="bg-{{ color }}-500 h-2 rounded-full transition-all duration-500" 
+                                 style="width: {{ ((remaining / max_days) * 100)|default(0) }}%"></div>
+                        </div>
+                    </div>
+                    {% endfor %}
+                </div>
+            </div>
+        </div>
+
+        <!-- COLONNE CENTRALE : Demandes & Actions (5 Colonnes) -->
+        <div class="lg:col-span-5 space-y-6">
+            
+            <!-- Quick Action Métamorphosée -->
+            <div class="bg-gradient-to-br from-indigo-600 to-indigo-700 rounded-2xl p-6 text-white shadow-lg shadow-indigo-100 flex flex-col justify-between relative overflow-hidden h-40">
+                <div class="absolute -right-4 -bottom-4 text-white/10 select-none pointer-events-none">
+                    <svg class="w-32 h-32" fill="none" stroke="currentColor" viewBox="0 0 24 24" xmlns="http://www.w3.org/2000/svg">
+                        <path stroke-linecap="round" stroke-linejoin="round" stroke-width="1.5" d="M12 4v16m8-8H4"></path>
+                    </svg>
+                </div>
+                <div>
+                    <h3 class="font-semibold text-lg">Besoin de repos ou d'une absence ?</h3>
+                    <p class="text-indigo-100 text-xs mt-1">Simulez et soumettez votre demande en quelques secondes.</p>
+                </div>
+                <a href="/employee/request" class="bg-white text-indigo-600 hover:bg-indigo-50 font-semibold py-2.5 px-4 rounded-xl shadow-md transition-all inline-flex items-center justify-center gap-2 text-sm self-start">
+                    <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24" xmlns="http://www.w3.org/2000/svg">
+                        <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 4v16m8-8H4"></path>
+                    </svg>
+                    Nouvelle demande
+                </a>
+            </div>
+
+            <!-- L'Historique Réinventé en TIMELINE -->
+            <div class="bg-white rounded-2xl shadow-sm border border-gray-100 p-5">
+                <div class="flex justify-between items-center mb-6">
+                    <div>
+                        <div class="flex items-center gap-2">
+                            <svg class="w-4 h-4 text-gray-400" fill="none" stroke="currentColor" viewBox="0 0 24 24" xmlns="http://www.w3.org/2000/svg">
+                                <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M4 4v5h.582m15.356 2A8.001 8.001 0 1121.21 8H17"></path>
+                            </svg>
+                            <h2 class="text-sm font-bold text-gray-400 uppercase tracking-wider">Fil de mes demandes</h2>
+                        </div>
+                        <p class="text-xs text-gray-400 mt-0.5">Vos 5 dernières activités</p>
+                    </div>
+                    <a href="/employee/my-requests" class="text-xs text-indigo-600 hover:text-indigo-800 font-semibold bg-indigo-50 hover:bg-indigo-100/80 px-2.5 py-1.5 rounded-xl transition-all">Voir tout →</a>
+                </div>
+
+                <div class="flow-root">
+                    <ul class="-mb-8">
+                        {% for req in recent_requests %}
+                        <li>
+                            <div class="relative pb-8">
+                                {% if not loop.last %}
+                                <span class="absolute top-4 left-4 -ml-px h-full w-0.5 bg-gray-100" aria-hidden="true"></span>
+                                {% endif %}
+                                <div class="relative flex space-x-3">
+                                    <div>
+                                        {% if req.status == 'approved' %}
+                                            <span class="h-8 w-8 rounded-full bg-emerald-50 flex items-center justify-center ring-8 ring-white text-emerald-600">
+                                                <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24" xmlns="http://www.w3.org/2000/svg"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2.5" d="M5 13l4 4L19 7"></path></svg>
+                                            </span>
+                                        {% elif req.status == 'pending' %}
+                                            <span class="h-8 w-8 rounded-full bg-amber-50 flex items-center justify-center ring-8 ring-white text-amber-600">
+                                                <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24" xmlns="http://www.w3.org/2000/svg"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2.5" d="M12 8v4l3 3m6-3a9 9 0 11-18 0 9 9 0 0118 0z"></path></svg>
+                                            </span>
+                                        {% else %}
+                                            <span class="h-8 w-8 rounded-full bg-rose-50 flex items-center justify-center ring-8 ring-white text-rose-600">
+                                                <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24" xmlns="http://www.w3.org/2000/svg"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2.5" d="M6 18L18 6M6 6l12 12"></path></svg>
+                                            </span>
+                                        {% endif %}
+                                    </div>
+                                    <div class="flex-1 min-w-0 pt-1.5 flex justify-between space-x-4">
+                                        <div>
+                                            <p class="text-sm font-semibold text-gray-800">{{ req.leave_type|capitalize }} <span class="font-normal text-gray-500">({{ req.number_of_days }}j)</span></p>
+                                            <p class="text-xs text-gray-400 mt-0.5">{{ req.start_date.strftime('%d/%m/%Y') }} → {{ req.end_date.strftime('%d/%m/%Y') }}</p>
+                                        </div>
+                                        <div class="text-right text-xs whitespace-nowrap">
+                                            {% if req.status == 'approved' %}
+                                                <span class="inline-flex items-center px-2 py-0.5 rounded-md text-xs font-medium bg-emerald-50 text-emerald-700 border border-emerald-200/50">Approuvé</span>
+                                            {% elif req.status == 'pending' %}
+                                                <span class="inline-flex items-center px-2 py-0.5 rounded-md text-xs font-medium bg-amber-50 text-amber-700 border border-amber-200/50">En attente</span>
+                                            {% else %}
+                                                <span class="inline-flex items-center px-2 py-0.5 rounded-md text-xs font-medium bg-rose-50 text-rose-700 border border-rose-200/50">Refusé</span>
+                                            {% endif %}
+                                        </div>
+                                    </div>
+                                </div>
+                            </div>
+                        </li>
+                        {% else %}
+                        <div class="text-center py-8 text-gray-400 text-sm">
+                            Aucune demande soumise pour le moment.
+                        </div>
+                        {% endfor %}
+                    </ul>
+                </div>
+            </div>
+        </div>
+
+        <!-- COLONNE DROITE : Vie de l'Équipe & Anticipation (3 Colonnes) -->
+        <div class="lg:col-span-3 space-y-6">
+            
+            <!-- Absences planifiées -->
+            <div class="bg-white rounded-2xl shadow-sm border border-gray-100 p-5">
+                <div class="flex items-center gap-2 mb-4">
+                    <svg class="w-4 h-4 text-gray-400" fill="none" stroke="currentColor" viewBox="0 0 24 24" xmlns="http://www.w3.org/2000/svg">
+                        <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M8 7V3m8 4V3m-9 8h10M5 21h14a2 2 0 002-2V7a2 2 0 00-2-2H5a2 2 0 00-2 2v12a2 2 0 002 2z"></path>
+                    </svg>
+                    <h2 class="text-sm font-bold text-gray-400 uppercase tracking-wider">Mes prochains congés</h2>
+                </div>
+                <div class="space-y-3">
+                    {% if upcoming_leaves %}
+                        {% for leave in upcoming_leaves %}
+                        <div class="p-3 bg-gray-50/70 rounded-xl border border-gray-100/50 flex items-center justify-between">
+                            <div>
+                                <p class="text-sm font-semibold text-gray-800">{{ leave.leave_type|capitalize }}</p>
+                                <p class="text-xs text-gray-400 mt-0.5">{{ leave.start_date.strftime('%d/%m') }} au {{ leave.end_date.strftime('%d/%m') }}</p>
+                            </div>
+                            <span class="text-xs font-bold text-gray-600 bg-white px-2 py-1 rounded-lg border border-gray-100 shadow-sm">{{ leave.number_of_days }}j</span>
+                        </div>
+                        {% endfor %}
+                    {% else %}
+                        <div class="text-center py-6 text-xs text-gray-400">Aucun départ prévu prochainement.</div>
+                    {% endif %}
+                </div>
+            </div>
+
+            <!-- NOUVEAU COMPOSANT : Transparence d'Équipe -->
+            <div class="bg-white rounded-2xl shadow-sm border border-gray-100 p-5">
+                <div class="flex items-center gap-2 mb-3">
+                    <svg class="w-4 h-4 text-gray-400" fill="none" stroke="currentColor" viewBox="0 0 24 24" xmlns="http://www.w3.org/2000/svg">
+                        <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M17 20h5v-2a3 3 0 00-5.356-1.857M17 20H7m10 0v-2c0-.656-.126-1.283-.356-1.857M7 20H2v-2a3 3 0 015.356-1.857M7 20v-2c0-.656.126-1.283.356-1.857m0 0a5.002 5.002 0 019.288 0M15 7a3 3 0 11-6 0 3 3 0 016 0zm6 3a2 2 0 11-4 0 2 2 0 014 0zM7 10a2 2 0 11-4 0 2 2 0 014 0z"></path>
+                    </svg>
+                    <h2 class="text-sm font-bold text-gray-400 uppercase tracking-wider">Dans mon service</h2>
+                </div>
+                <p class="text-xs text-gray-400 mb-4">Membres absents ou en congé cette semaine :</p>
+                
+                <div class="space-y-3">
+                    <div class="flex items-center gap-3 opacity-60">
+                        <div class="w-8 h-8 rounded-full bg-gray-200 flex items-center justify-center text-xs font-semibold text-gray-600">AM</div>
+                        <div>
+                            <p class="text-xs font-semibold text-gray-700">Ahmed M.</p>
+                            <p class="text-[10px] text-amber-600 font-medium">En congé annuel</p>
+                        </div>
+                    </div>
+                    <div class="flex items-center gap-3">
+                        <div class="w-8 h-8 rounded-full bg-indigo-50 flex items-center justify-center text-xs font-bold text-indigo-600">Vous</div>
+                        <div>
+                            <p class="text-xs font-semibold text-gray-700">{{ user.prenom }} {{ user.nom[0] }}.</p>
+                            <p class="text-[10px] text-emerald-600 font-medium">Présent au bureau</p>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+    </div>
+</div>
+
+<script>
+    // Message de bienvenue dynamique selon l'heure (sans émojis textuels)
+    const hour = new Date().getHours();
+    let greeting = hour < 12 ? 'Bonjour' : (hour < 18 ? 'Bon après-midi' : 'Bonsoir');
+    document.getElementById('greeting-text').innerHTML = `${greeting}, {{ user.prenom }} !`;
+
+    // Gestion du pointage
+    async function refreshAttendance() {
+        try {
+            const res = await fetch('/employee/attendance-status');
+            const data = await res.json();
+            const statusDiv = document.getElementById('attendance-status');
+            const checkInBtn = document.getElementById('check-in-btn');
+            const checkOutBtn = document.getElementById('check-out-btn');
+            
+            if (data.checked_in) {
+                const since = new Date(data.since).toLocaleTimeString([], {hour: '2-digit', minute:'2-digit'});
+                statusDiv.innerHTML = `<div class="text-emerald-700 font-semibold text-sm flex items-center justify-center gap-1.5"><svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24" xmlns="http://www.w3.org/2000/svg"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2.5" d="M5 13l4 4L19 7"></path></svg> Enregistré depuis ${since}</div>`;
+                checkInBtn.classList.add('hidden');
+                checkOutBtn.classList.remove('hidden');
+            } else {
+                statusDiv.innerHTML = `<div class="text-gray-500 text-sm">Non enregistré aujourd'hui</div>`;
+                checkInBtn.classList.remove('hidden');
+                checkOutBtn.classList.add('hidden');
+            }
+        } catch(e) { console.error(e); }
+    }
+
+    // Récupération dynamique du prochain jour férié depuis le serveur
+    async function loadNextHoliday() {
+        try {
+            const res = await fetch('/employee/next-holiday');
+            const data = await res.json();
+            if (data.next_holiday) {
+                document.getElementById('next-holiday').innerText = data.next_holiday;
+            } else {
+                document.getElementById('next-holiday').innerText = "Aucun à venir";
+            }
+        } catch(e) { console.error(e); }
+    }
+
+    document.getElementById('check-in-btn')?.addEventListener('click', async () => {
+        await fetch('/employee/check-in', {method: 'POST'});
+        refreshAttendance();
+    });
+    document.getElementById('check-out-btn')?.addEventListener('click', async () => {
+        await fetch('/employee/check-out', {method: 'POST'});
+        refreshAttendance();
+    });
+
+    // Inits
+    refreshAttendance();
+    loadNextHoliday();
+    setInterval(refreshAttendance, 60000);
+</script>
+{% endblock %}

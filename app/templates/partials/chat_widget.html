@@ -1,0 +1,194 @@
+<!-- Chat Widget -->
+<style>
+  .chat-button {
+    position: fixed;
+    bottom: 20px;
+    right: 20px;
+    width: 60px;
+    height: 60px;
+    background-color: #3b82f6;
+    border-radius: 50%;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    cursor: pointer;
+    box-shadow: 0 4px 12px rgba(0,0,0,0.15);
+    transition: transform 0.2s;
+    z-index: 1000;
+  }
+  .chat-button:hover {
+    transform: scale(1.05);
+  }
+  .chat-window {
+    position: fixed;
+    bottom: 90px;
+    right: 20px;
+    width: 350px;
+    height: 450px;
+    background: white;
+    border-radius: 16px;
+    box-shadow: 0 10px 25px rgba(0,0,0,0.2);
+    display: flex;
+    flex-direction: column;
+    overflow: hidden;
+    z-index: 1001;
+    transition: all 0.3s ease;
+    border: 1px solid #e5e7eb;
+  }
+  .chat-window.hidden {
+    display: none;
+  }
+  .chat-header {
+    background: #3b82f6;
+    color: white;
+    padding: 12px;
+    font-weight: bold;
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+  }
+  .chat-messages {
+    flex: 1;
+    padding: 12px;
+    overflow-y: auto;
+    background: #f9fafb;
+    display: flex;
+    flex-direction: column;
+    gap: 8px;
+  }
+  .message {
+    max-width: 80%;
+    padding: 8px 12px;
+    border-radius: 12px;
+    font-size: 14px;
+    word-wrap: break-word;
+  }
+  .message.user {
+    background: #3b82f6;
+    color: white;
+    align-self: flex-end;
+    border-bottom-right-radius: 4px;
+  }
+  .message.bot {
+    background: white;
+    border: 1px solid #e5e7eb;
+    align-self: flex-start;
+    border-bottom-left-radius: 4px;
+  }
+  .chat-input-container {
+    display: flex;
+    padding: 10px;
+    border-top: 1px solid #e5e7eb;
+    background: white;
+  }
+  .chat-input {
+    flex: 1;
+    padding: 8px;
+    border: 1px solid #d1d5db;
+    border-radius: 20px;
+    outline: none;
+  }
+  .chat-send {
+    background: #3b82f6;
+    color: white;
+    border: none;
+    border-radius: 20px;
+    padding: 8px 16px;
+    margin-left: 8px;
+    cursor: pointer;
+  }
+  .typing {
+    color: #6b7280;
+    font-style: italic;
+    padding: 4px 12px;
+  }
+  @media (max-width: 640px) {
+    .chat-window { width: 300px; height: 400px; right: 10px; bottom: 80px; }
+    .chat-button { width: 50px; height: 50px; bottom: 15px; right: 15px; }
+  }
+</style>
+
+<div class="chat-button" id="chatButton">
+  <svg class="w-8 h-8 text-white" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+    <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M8 10h.01M12 10h.01M16 10h.01M9 16H5a2 2 0 01-2-2V6a2 2 0 012-2h14a2 2 0 012 2v8a2 2 0 01-2 2h-5l-5 5v-5z"></path>
+  </svg>
+</div>
+
+<div class="chat-window hidden" id="chatWindow">
+  <div class="chat-header">
+    <span>🤖 Assistant congés (IA)</span>
+    <button id="closeChat" style="background: none; border: none; color: white; cursor: pointer;">✕</button>
+  </div>
+  <div class="chat-messages" id="chatMessages">
+    <div class="message bot">Bonjour ! Je suis l'assistant virtuel pour la gestion des congés. Posez-moi vos questions sur les règles, les soldes, les démarches... Je réponds selon le Statut de la Fonction Publique Marocaine.</div>
+  </div>
+  <div class="chat-input-container">
+    <input type="text" id="chatInput" class="chat-input" placeholder="Écrivez votre question...">
+    <button id="sendChat" class="chat-send">Envoyer</button>
+  </div>
+</div>
+
+<script>
+  const chatButton = document.getElementById('chatButton');
+  const chatWindow = document.getElementById('chatWindow');
+  const closeChat = document.getElementById('closeChat');
+  const chatMessages = document.getElementById('chatMessages');
+  const chatInput = document.getElementById('chatInput');
+  const sendBtn = document.getElementById('sendChat');
+
+  chatButton.addEventListener('click', () => {
+    chatWindow.classList.toggle('hidden');
+  });
+  closeChat.addEventListener('click', () => {
+    chatWindow.classList.add('hidden');
+  });
+
+  function addMessage(text, isUser) {
+    const msgDiv = document.createElement('div');
+    msgDiv.className = `message ${isUser ? 'user' : 'bot'}`;
+    msgDiv.textContent = text;
+    chatMessages.appendChild(msgDiv);
+    chatMessages.scrollTop = chatMessages.scrollHeight;
+  }
+
+  function showTyping() {
+    const typingDiv = document.createElement('div');
+    typingDiv.className = 'typing';
+    typingDiv.id = 'typingIndicator';
+    typingDiv.textContent = 'Assistant est en train d\'écrire...';
+    chatMessages.appendChild(typingDiv);
+    chatMessages.scrollTop = chatMessages.scrollHeight;
+  }
+
+  function hideTyping() {
+    const typing = document.getElementById('typingIndicator');
+    if (typing) typing.remove();
+  }
+
+  async function sendMessage() {
+    const message = chatInput.value.trim();
+    if (!message) return;
+    addMessage(message, true);
+    chatInput.value = '';
+    showTyping();
+
+    try {
+      const response = await fetch('/chat/ask', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ message: message })
+      });
+      const data = await response.json();
+      hideTyping();
+      addMessage(data.response, false);
+    } catch (error) {
+      hideTyping();
+      addMessage('❌ Impossible de contacter l’assistant. Vérifiez que le service est disponible.', false);
+    }
+  }
+
+  sendBtn.addEventListener('click', sendMessage);
+  chatInput.addEventListener('keypress', (e) => {
+    if (e.key === 'Enter') sendMessage();
+  });
+</script>

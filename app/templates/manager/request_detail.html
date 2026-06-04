@@ -1,0 +1,94 @@
+{% extends "base.html" %}
+{% block title %}Détail de la demande{% endblock %}
+{% block content %}
+<div class="p-6 max-w-3xl mx-auto">
+    <div class="bg-white dark:bg-gray-800 rounded-xl shadow p-6">
+        <div class="flex justify-between items-center mb-6">
+            <h1 class="text-2xl font-bold">Demande de congé</h1>
+            <span class="px-3 py-1 rounded text-sm 
+                {% if leave.status == 'pending' %}bg-yellow-200 text-yellow-800
+                {% elif leave.status == 'approved' %}bg-green-200 text-green-800
+                {% else %}bg-red-200 text-red-800{% endif %}">
+                {{ leave.status|capitalize }}
+            </span>
+        </div>
+        
+        <div class="grid grid-cols-2 gap-4 mb-6">
+            <div>
+                <p><strong>Employé :</strong> {{ leave.user_fullname }}</p>
+                <p><strong>Service :</strong> {{ agent.service }}</p>
+                <p><strong>Type de congé :</strong> {{ leave.leave_type }}</p>
+            </div>
+            <div>
+                <p><strong>Dates :</strong> {{ leave.start_date.strftime('%d/%m/%Y') }} → {{ leave.end_date.strftime('%d/%m/%Y') }}</p>
+                <p><strong>Nombre de jours :</strong> {{ leave.number_of_days }}</p>
+                <p><strong>Motif :</strong> {{ leave.reason }}</p>
+            </div>
+        </div>
+        
+        {% if leave.attachment_filename %}
+        <div class="mb-6">
+            <strong>Pièce jointe :</strong> 
+            <a href="/uploads/{{ leave.attachment_filename }}" target="_blank" class="text-blue-600">Télécharger</a>
+        </div>
+        {% endif %}
+        
+        <!-- Formulaires d'action (uniquement si en attente) -->
+        {% if leave.status == 'pending' %}
+        <div class="border-t pt-6 mt-4">
+            <h3 class="text-lg font-semibold mb-4">Traiter la demande</h3>
+            <div class="flex space-x-4">
+                <!-- Formulaire d'approbation -->
+                <form method="post" action="/manager/request/{{ leave.id }}/approve" class="inline">
+                    <input type="hidden" name="comment" value="">
+                    <button type="submit" class="bg-green-600 hover:bg-green-700 text-white px-4 py-2 rounded">Approuver</button>
+                </form>
+                <!-- Formulaire de refus -->
+                <form method="post" action="/manager/request/{{ leave.id }}/reject" class="inline">
+                    <input type="hidden" name="comment" value="">
+                    <button type="submit" class="bg-red-600 hover:bg-red-700 text-white px-4 py-2 rounded">Refuser</button>
+                </form>
+                <!-- Bouton pour modifier (ouvre un modal ou onglet) -->
+                <button x-data @click="$dispatch('open-modal')" class="bg-blue-600 hover:bg-blue-700 text-white px-4 py-2 rounded">Modifier</button>
+            </div>
+        </div>
+        {% endif %}
+        
+        <div class="mt-6">
+            <a href="/manager/pending-requests" class="text-blue-600 hover:underline">← Retour aux demandes</a>
+        </div>
+    </div>
+    
+    <!-- Modal pour modification (facultatif, nécessite Alpine.js ou simple dialogue) -->
+    {% if leave.status == 'pending' %}
+    <div id="modifyModal" class="fixed inset-0 bg-gray-600 bg-opacity-50 hidden items-center justify-center" x-show="open">
+        <div class="bg-white rounded-lg p-6 max-w-md">
+            <h3 class="text-lg font-bold mb-4">Modifier la demande</h3>
+            <form method="post" action="/manager/request/{{ leave.id }}/modify">
+                <div class="mb-2">
+                    <label>Date début</label>
+                    <input type="date" name="start_date" value="{{ leave.start_date.isoformat() }}" required class="w-full border p-1">
+                </div>
+                <div class="mb-2">
+                    <label>Date fin</label>
+                    <input type="date" name="end_date" value="{{ leave.end_date.isoformat() }}" required class="w-full border p-1">
+                </div>
+                <div class="mb-2">
+                    <label>Motif</label>
+                    <textarea name="reason" class="w-full border p-1">{{ leave.reason }}</textarea>
+                </div>
+                <div class="flex justify-end space-x-2 mt-4">
+                    <button type="button" @click="$dispatch('close-modal')" class="bg-gray-300 px-3 py-1 rounded">Annuler</button>
+                    <button type="submit" class="bg-blue-600 text-white px-3 py-1 rounded">Enregistrer</button>
+                </div>
+            </form>
+        </div>
+    </div>
+    <script>
+        document.addEventListener('alpine:init', () => {
+            Alpine.data('modal', () => ({ open: false }));
+        });
+    </script>
+    {% endif %}
+</div>
+{% endblock %}

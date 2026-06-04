@@ -1,0 +1,34 @@
+{% extends "base.html" %}
+{% block title %}Mon historique{% endblock %}
+{% block content %}
+<div class="p-6 max-w-6xl mx-auto">
+    <div class="bg-white dark:bg-gray-800 rounded-2xl shadow p-6">
+        <h1 class="text-2xl font-bold mb-6">Historique complet des demandes</h1>
+        <div class="overflow-x-auto">
+            <table class="min-w-full divide-y">
+                <thead class="bg-gray-50 dark:bg-gray-700">
+                    <tr>
+                        <th>Type</th><th>Dates</th><th>Jours</th><th>Motif</th><th>Statut</th><th>Date de la demande</th>
+                    </tr>
+                </thead>
+                <tbody>
+                    {% for req in requests %}
+                    <tr>
+                        <td>{{ req.leave_type }}</td>
+                        <td>{{ req.start_date }} → {{ req.end_date }}</td>
+                        <td>{{ req.number_of_days }}</td>
+                        <td>{{ req.reason }}</td>
+                        <td>
+                            {% if req.status == 'approved' %}✅ Validée
+                            {% elif req.status == 'pending' %}⏳ En attente
+                            {% else %}❌ Refusée{% endif %}
+                        </td>
+                        <td>{{ req.created_at.strftime('%d/%m/%Y') }}</td>
+                    </tr>
+                    {% endfor %}
+                </tbody>
+            </table>
+        </div>
+    </div>
+</div>
+{% endblock %}

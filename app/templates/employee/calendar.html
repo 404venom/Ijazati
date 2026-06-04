@@ -1,0 +1,246 @@
+{% extends "base.html" %}
+{% block title %}Mon calendrier des congés{% endblock %}
+
+{% block extra_head %}
+<link href='https://cdn.jsdelivr.net/npm/fullcalendar@6.1.15/main.min.css' rel='stylesheet' />
+<script src='https://cdn.jsdelivr.net/npm/fullcalendar@6.1.15/main.min.js'></script>
+<script src='https://cdn.jsdelivr.net/npm/fullcalendar@6.1.15/locales/fr.js'></script>
+
+<style>
+    .fc-event {
+        cursor: pointer;
+        border-radius: 6px;
+        box-shadow: 0 1px 3px rgba(0,0,0,0.1);
+    }
+    .fc-event:hover {
+        transform: translateY(-1px);
+        box-shadow: 0 4px 12px rgba(0,0,0,0.15);
+    }
+    .legend {
+        display: flex;
+        flex-wrap: wrap;
+        gap: 1rem;
+        justify-content: center;
+        margin-top: 1.5rem;
+        padding: 1rem;
+        background: #f8fafc;
+        border-radius: 12px;
+    }
+    .legend-item {
+        display: flex;
+        align-items: center;
+        gap: 0.5rem;
+        font-size: 0.875rem;
+        cursor: pointer;
+        padding: 4px 10px;
+        border-radius: 9999px;
+        transition: all 0.2s;
+    }
+    .legend-item:hover {
+        background: #e0e7ff;
+    }
+    .legend-color {
+        width: 16px;
+        height: 16px;
+        border-radius: 4px;
+    }
+</style>
+{% endblock %}
+
+{% block content %}
+<div class="py-6 px-4 sm:px-6 lg:px-8 max-w-6xl mx-auto">
+    <div class="bg-white rounded-3xl shadow-xl overflow-hidden">
+        <!-- Header -->
+        <div class="px-8 py-6 border-b border-gray-100 flex flex-col sm:flex-row sm:items-center sm:justify-between gap-4">
+            <div>
+                <h1 class="text-3xl font-bold text-gray-900">Mon Calendrier</h1>
+                <p class="text-gray-600 mt-1">Visualisez vos congés approuvés et les jours fériés</p>
+            </div>
+            <div class="flex items-center gap-3">
+                <a href="/employee/dashboard" 
+                   class="inline-flex items-center px-4 py-2 bg-gray-100 hover:bg-gray-200 text-gray-700 rounded-xl transition text-sm font-medium">
+                    ← Tableau de bord
+                </a>
+                <button onclick="calendar.gotoDate(new Date())" 
+                        class="inline-flex items-center px-5 py-2 bg-indigo-600 text-white rounded-xl hover:bg-indigo-700 transition text-sm font-medium">
+                    Aujourd'hui
+                </button>
+            </div>
+        </div>
+
+        <div class="p-6">
+            <!-- Filtres -->
+            <div class="flex flex-wrap gap-3 mb-6" id="filters">
+                <button onclick="filterEvents('all')" 
+                        class="active-filter px-5 py-2 text-sm font-medium rounded-2xl border border-gray-200 hover:border-indigo-300 transition"
+                        data-filter="all">
+                    Tous les congés
+                </button>
+                <button onclick="filterEvents('annual')" 
+                        class="px-5 py-2 text-sm font-medium rounded-2xl border border-gray-200 hover:border-indigo-300 transition"
+                        data-filter="annual">📆 Annuel</button>
+                <button onclick="filterEvents('sick')" 
+                        class="px-5 py-2 text-sm font-medium rounded-2xl border border-gray-200 hover:border-indigo-300 transition"
+                        data-filter="sick">🩺 Maladie</button>
+                <button onclick="filterEvents('exceptional')" 
+                        class="px-5 py-2 text-sm font-medium rounded-2xl border border-gray-200 hover:border-indigo-300 transition"
+                        data-filter="exceptional">⭐ Exceptionnel</button>
+            </div>
+
+            <div id="calendar" class="rounded-2xl"></div>
+
+            <!-- Légende -->
+            <div class="legend">
+                <div class="legend-item" onclick="filterEvents('annual')"><div class="legend-color" style="background:#3b82f6;"></div><span>Annuel</span></div>
+                <div class="legend-item" onclick="filterEvents('sick')"><div class="legend-color" style="background:#10b981;"></div><span>Maladie</span></div>
+                <div class="legend-item" onclick="filterEvents('seniority')"><div class="legend-color" style="background:#f59e0b;"></div><span>Ancienneté</span></div>
+                <div class="legend-item" onclick="filterEvents('exceptional')"><div class="legend-color" style="background:#8b5cf6;"></div><span>Exceptionnel</span></div>
+                <div class="legend-item" onclick="filterEvents('maternity')"><div class="legend-color" style="background:#ec4898;"></div><span>Maternité</span></div>
+                <div class="legend-item" onclick="filterEvents('unpaid')"><div class="legend-color" style="background:#6b7280;"></div><span>Sans solde</span></div>
+            </div>
+        </div>
+    </div>
+</div>
+
+<!-- Modal Détails -->
+<div id="eventModal" class="fixed inset-0 z-50 hidden">
+    <div class="flex items-center justify-center min-h-screen p-4">
+        <div class="bg-white rounded-3xl shadow-2xl max-w-lg w-full overflow-hidden">
+            <div class="px-8 pt-8 pb-6">
+                <h3 class="text-2xl font-semibold text-gray-900" id="modal-title"></h3>
+                <div class="mt-6 space-y-4 text-gray-700" id="modal-content"></div>
+            </div>
+            <div class="bg-gray-50 px-8 py-5 flex justify-end gap-3 border-t">
+                <button onclick="closeModal()" 
+                        class="px-6 py-3 text-gray-700 hover:bg-gray-100 rounded-2xl font-medium transition">
+                    Fermer
+                </button>
+            </div>
+        </div>
+    </div>
+</div>
+
+<script>
+    let calendar;
+    let allEvents = [];
+
+    document.addEventListener('DOMContentLoaded', function() {
+        const calendarEl = document.getElementById('calendar');
+        
+        allEvents = JSON.parse('{{ events | tojson | safe }}').concat(
+            JSON.parse('{{ holidays | tojson | safe }}')
+        );
+
+        calendar = new FullCalendar.Calendar(calendarEl, {
+            initialView: 'dayGridMonth',
+            locale: 'fr',
+            height: 'auto',
+            headerToolbar: {
+                left: 'prev,next today',
+                center: 'title',
+                right: 'dayGridMonth,timeGridWeek,listMonth'
+            },
+            buttonText: {
+                month: 'Mois',
+                week: 'Semaine',
+                list: 'Liste'
+            },
+            events: allEvents,
+            eventDisplay: 'block',
+            eventTimeFormat: { hour: '2-digit', minute: '2-digit', hour12: false },
+            
+            eventClick: function(info) {
+                if (info.event.display === 'background') return;
+                showEventModal(info.event);
+            },
+
+            eventDidMount: function(info) {
+                if (info.event.extendedProps.half_day_start || info.event.extendedProps.half_day_end) {
+                    info.el.style.opacity = "0.9";
+                    info.el.title += " (Demi-journée)";
+                }
+            }
+        });
+
+        calendar.render();
+    });
+
+    function showEventModal(event) {
+        const props = event.extendedProps;
+        const modalTitle = document.getElementById('modal-title');
+        const modalContent = document.getElementById('modal-content');
+
+        modalTitle.textContent = event.title;
+        
+        modalContent.innerHTML = `
+            <div class="flex items-center gap-3 text-lg">
+                <span>${getLeaveTypeName(props.type)}</span>
+            </div>
+            <div class="grid grid-cols-2 gap-4 text-sm">
+                <div><strong>Début :</strong> ${formatDate(event.start)}</div>
+                <div><strong>Fin :</strong> ${formatDate(event.end)}</div>
+            </div>
+            <div><strong>Durée :</strong> ${props.days} jour(s) ${props.half_day_start || props.half_day_end ? '(dont demi-journée)' : ''}</div>
+            <div><strong>Motif :</strong> ${escapeHtml(props.reason || '—')}</div>
+            ${props.remarks ? `<div><strong>Remarques :</strong> ${escapeHtml(props.remarks)}</div>` : ''}
+            ${props.medical_certificate ? `
+                <div class="pt-3">
+                    <strong>Certificat médical :</strong> 
+                    <a href="/uploads/${props.medical_certificate}" target="_blank" class="text-indigo-600 underline">Télécharger</a>
+                </div>` : ''}
+            ${props.attachment ? `
+                <div>
+                    <strong>Pièce jointe :</strong> 
+                    <a href="/uploads/${props.attachment}" target="_blank" class="text-indigo-600 underline">Télécharger</a>
+                </div>` : ''}
+            <div class="text-xs text-gray-500 pt-4">
+                Demandé le ${formatDateTime(props.created_at)}
+            </div>
+        `;
+
+        document.getElementById('eventModal').classList.remove('hidden');
+    }
+
+    function closeModal() {
+        document.getElementById('eventModal').classList.add('hidden');
+    }
+
+    function filterEvents(type) {
+        document.querySelectorAll('#filters button').forEach(btn => {
+            btn.classList.toggle('active-filter', btn.dataset.filter === type);
+        });
+
+        if (type === 'all') {
+            calendar.getEventSources().forEach(source => source.remove());
+            calendar.addEventSource(allEvents);
+        } else {
+            const filtered = allEvents.filter(event => 
+                event.extendedProps && event.extendedProps.type === type || 
+                event.display === 'background'
+            );
+            calendar.getEventSources().forEach(source => source.remove());
+            calendar.addEventSource(filtered);
+        }
+    }
+
+    // Utilitaires
+    function getLeaveTypeName(type) {
+        const map = {
+            annual: '📆 Congé Annuel', sick: '🩺 Congé Maladie', seniority: '🏅 Congé Ancienneté',
+            exceptional: '⭐ Congé Exceptionnel', unpaid: '💸 Sans Solde', maternity: '🤱 Congé Maternité'
+        };
+        return map[type] || type;
+    }
+
+    function formatDate(dateStr) {
+        return new Date(dateStr).toLocaleDateString('fr-FR', { day: 'numeric', month: 'long', year: 'numeric' });
+    }
+    function formatDateTime(dateStr) {
+        return new Date(dateStr).toLocaleDateString('fr-FR', { day: 'numeric', month: 'short' }) + 
+               ' à ' + new Date(dateStr).toLocaleTimeString('fr-FR', { hour: '2-digit', minute: '2-digit' });
+    }
+    function escapeHtml(text) {
+        return text ? text.replace(/[&<>"']/g, m => ({'&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;'})[m]) : '';
+    }
+</script>
+{% endblock %}

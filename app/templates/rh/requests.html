@@ -1,0 +1,230 @@
+{% extends "base.html" %}
+{% block title %}Gestion des Demandes de Congés{% endblock %}
+
+{% block content %}
+<div class="p-6 max-w-7xl mx-auto space-y-6">
+
+    <div class="flex flex-col sm:flex-row sm:justify-between sm:items-center gap-4 bg-white dark:bg-gray-800 p-6 rounded-2xl border border-gray-100 dark:border-gray-700 shadow-sm">
+        <div class="flex items-center gap-4">
+            <div class="w-12 h-12 rounded-xl bg-gray-50 flex items-center justify-center p-1 border border-gray-100 dark:bg-gray-700 dark:border-gray-600">
+                <img src="/static/images/logo_safi.png" alt="Logo Safi" class="w-full h-full object-contain" onerror="this.src='https://images.unsplash.com/photo-1557683316-973673baf926?w=100&auto=format&fit=crop&q=60';">
+            </div>
+            <div>
+                <h1 class="text-2xl font-bold text-gray-900 dark:text-white">Registre des Demandes</h1>
+                <p class="text-gray-500 text-sm mt-1">Conseil Provincial de Safi — Suivi, traitement et édition des titres de congés.</p>
+            </div>
+        </div>
+        <a href="/rh/dashboard" class="inline-flex items-center gap-2 text-sm font-semibold text-indigo-600 hover:text-indigo-700 dark:text-indigo-400">
+            <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M10 19l-7-7m0 0l7-7m-7 7h18"/></svg>
+            Retour au Dashboard
+        </a>
+    </div>
+
+    <div class="bg-white dark:bg-gray-800 p-4 rounded-xl border border-gray-100 dark:border-gray-700 shadow-sm flex flex-wrap items-center justify-between gap-4">
+        <div class="flex flex-wrap items-center gap-2">
+            <button onclick="filterRequests('all')" id="btn-filter-all" class="px-4 py-2 text-xs font-bold rounded-lg transition bg-indigo-600 text-white shadow-sm">
+                Toutes
+            </button>
+            <button onclick="filterRequests('pending')" id="btn-filter-pending" class="px-4 py-2 text-xs font-bold rounded-lg transition bg-gray-50 text-gray-600 hover:bg-gray-100 dark:bg-gray-700 dark:text-gray-300 dark:hover:bg-gray-600">
+                En attente
+            </button>
+            <button onclick="filterRequests('approved')" id="btn-filter-approved" class="px-4 py-2 text-xs font-bold rounded-lg transition bg-gray-50 text-gray-600 hover:bg-gray-100 dark:bg-gray-700 dark:text-gray-300 dark:hover:bg-gray-600">
+                Approuvées
+            </button>
+            <button onclick="filterRequests('rejected')" id="btn-filter-rejected" class="px-4 py-2 text-xs font-bold rounded-lg transition bg-gray-50 text-gray-600 hover:bg-gray-100 dark:bg-gray-700 dark:text-gray-300 dark:hover:bg-gray-600">
+                Refusées
+            </button>
+        </div>
+        
+        <div class="relative w-full sm:w-64">
+            <span class="absolute inset-y-0 left-0 flex items-center pl-3 pointer-events-none text-gray-400">
+                <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M21 21l-6-6m2-5a7 7 0 11-14 0 7 7 0 0114 0z"/></svg>
+            </span>
+            <input type="text" id="table-search" onkeyup="searchTable()" placeholder="Rechercher un agent..." class="w-full pl-9 pr-4 py-2 text-sm bg-gray-50 border border-gray-200 rounded-lg focus:outline-none focus:ring-2 focus:ring-indigo-500 focus:border-indigo-500 dark:bg-gray-700 dark:border-gray-600 dark:text-white">
+        </div>
+    </div>
+
+    <div class="bg-white dark:bg-gray-800 rounded-2xl border border-gray-100 dark:border-gray-700 shadow-sm overflow-hidden">
+        <div class="overflow-x-auto">
+            <table class="w-full text-left border-collapse" id="requests-table">
+                <thead>
+                    <tr class="bg-gray-50/70 dark:bg-gray-700/50 border-b border-gray-100 dark:border-gray-700 text-xs font-bold uppercase tracking-wider text-gray-500 dark:text-gray-400">
+                        <th class="py-4 px-6">Agent / Service</th>
+                        <th class="py-4 px-6">Type de congé</th>
+                        <th class="py-4 px-6">Période & Durée</th>
+                        <th class="py-4 px-6">Statut actuel</th>
+                        <th class="py-4 px-6 text-right">Actions Flash & Titre</th>
+                    </tr>
+                </thead>
+                <tbody class="divide-y divide-gray-100 dark:divide-gray-700/60 text-sm text-gray-700 dark:text-gray-300">
+                    {% for req in requests %}
+                    <tr class="hover:bg-gray-50/40 dark:hover:bg-gray-700/20 transition-colors" data-status="{{ req.status }}">
+                        
+                        <td class="py-4 px-6">
+                            <div class="font-semibold text-gray-900 dark:text-white search-target">{{ req.user_fullname }}</div>
+                            <div class="text-xs text-gray-400 mt-0.5">{{ req.user_email }}</div>
+                        </td>
+                        
+                        <td class="py-4 px-6">
+                            {% if req.leave_type == 'annual' %}
+                                <span class="text-indigo-600 font-medium">Annuel</span>
+                            {% elif req.leave_type == 'sick' %}
+                                <span class="text-amber-600 font-medium">Maladie</span>
+                            {% elif req.leave_type == 'seniority' %}
+                                <span class="text-purple-600 font-medium">Ancienneté</span>
+                            {% elif req.leave_type == 'exceptional' %}
+                                <span class="text-pink-600 font-medium">Exceptionnel ({{ req.event_type or 'Événement' }})</span>
+                            {% elif req.leave_type == 'maternity' %}
+                                <span class="text-teal-600 font-medium">Maternité</span>
+                            {% else %}
+                                <span class="text-gray-600 font-medium">Sans solde</span>
+                            {% endif %}
+                        </td>
+                        
+                        <td class="py-4 px-6">
+                            <div class="font-medium">Du {{ req.start_date.strftime('%d/%m/%Y') }} au {{ req.end_date.strftime('%d/%m/%Y') }}</div>
+                            <div class="text-xs text-gray-400 mt-0.5">Calculé sur : <span class="font-bold text-gray-600 dark:text-gray-400">{{ req.number_of_days }} Jour(s)</span></div>
+                        </td>
+                        
+                        <td class="py-4 px-6" id="status-cell-{{ req.id }}">
+                            {% if req.status == 'pending' %}
+                                <span class="px-2.5 py-1 rounded-full text-xs font-bold bg-amber-50 text-amber-700 dark:bg-amber-950/40 dark:text-amber-400 border border-amber-100 dark:border-amber-900/30 animate-pulse">En attente</span>
+                            {% elif req.status == 'approved' %}
+                                <span class="px-2.5 py-1 rounded-full text-xs font-bold bg-emerald-50 text-emerald-700 dark:bg-emerald-950/40 dark:text-emerald-400 border border-emerald-100 dark:border-emerald-900/30">Approuvé</span>
+                            {% else %}
+                                <span class="px-2.5 py-1 rounded-full text-xs font-bold bg-rose-50 text-rose-700 dark:bg-rose-950/40 dark:text-rose-400 border border-rose-100 dark:border-rose-900/30">Refusé</span>
+                            {% endif %}
+                        </td>
+                        
+                        <td class="py-4 px-6 text-right">
+                            <div class="flex justify-end items-center gap-1.5" id="actions-container-{{ req.id }}">
+                                {% if req.status == "pending" %}
+                                    <button onclick="executeTableAction('approve', '{{ req.id }}')" class="p-2 bg-emerald-50 text-emerald-600 hover:bg-emerald-600 hover:text-white rounded-lg transition" title="Approuver la demande">
+                                        <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M5 13l4 4L19 7"/></svg>
+                                    </button>
+                                    <button onclick="executeTableAction('reject', '{{ req.id }}')" class="p-2 bg-rose-50 text-rose-600 hover:bg-rose-600 hover:text-white rounded-lg transition" title="Refuser la demande">
+                                        <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M6 18L18 6M6 6l12 12"/></svg>
+                                    </button>
+                                {% elif req.status == "approved" %}
+                                    <div class="flex items-center gap-2">
+                                        <span class="text-gray-400 dark:text-gray-500 italic text-xs font-normal">Validé</span>
+                                        <a href="/rh/requests/titre-conge/{{ req.id }}" class="p-1.5 bg-blue-50 text-blue-600 hover:bg-blue-600 hover:text-white border border-blue-100 rounded-lg transition flex items-center gap-1 shadow-sm" title="Télécharger l'Attestation / Titre de congé officiel">
+                                            <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                                                <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9 12h6m-6 4h6m2 5H7a2 2 0 01-2-2V5a2 2 0 012-2h5.586a1 1 0 01.707.293l5.414 5.414a1 1 0 01.293.707V19a2 2 0 01-2 2z"/>
+                                            </svg>
+                                            <span class="text-[11px] font-bold tracking-wider">PDF</span>
+                                        </a>
+                                    </div>
+                                {% else %}
+                                    <span class="text-gray-400 dark:text-gray-500 italic text-xs font-normal pr-2">Refusé</span>
+                                {% endif %}
+                            </div>
+                        </td>
+
+                    </tr>
+                    {% else %}
+                    <tr>
+                        <td colspan="5" class="py-12 text-center text-gray-400 dark:text-gray-500 italic">
+                            Aucune demande de congé enregistrée dans le système pour l'instant.
+                        </td>
+                    </tr>
+                    {% endfor %}
+                </tbody>
+            </table>
+        </div>
+    </div>
+</div>
+
+<script>
+    // Filtrage par Statut
+    function filterRequests(status) {
+        const rows = document.querySelectorAll("#requests-table tbody tr");
+        
+        // Gérer le style des boutons actifs
+        const buttons = ['all', 'pending', 'approved', 'rejected'];
+        buttons.forEach(b => {
+            const el = document.getElementById(`btn-filter-${b}`);
+            if (b === status) {
+                el.className = "px-4 py-2 text-xs font-bold rounded-lg transition bg-indigo-600 text-white shadow-sm";
+            } else {
+                el.className = "px-4 py-2 text-xs font-bold rounded-lg transition bg-gray-50 text-gray-600 hover:bg-gray-100 dark:bg-gray-700 dark:text-gray-300 dark:hover:bg-gray-600";
+            }
+        });
+
+        rows.forEach(row => {
+            if (status === 'all' || row.getAttribute('data-status') === status) {
+                row.style.display = "";
+            } else {
+                row.style.display = "none";
+            }
+        });
+    }
+
+    // Recherche dynamique par nom
+    function searchTable() {
+        const input = document.getElementById("table-search").value.toUpperCase();
+        const rows = document.querySelectorAll("#requests-table tbody tr");
+        
+        rows.forEach(row => {
+            const target = row.querySelector(".search-target");
+            if (target) {
+                const txtValue = target.textContent || target.innerText;
+                if (txtValue.toUpperCase().indexOf(input) > -1) {
+                    row.style.display = "";
+                } else {
+                    row.style.display = "none";
+                }
+            }
+        });
+    }
+
+    // Traitement instantané AJAX des boutons Flash
+    async function executeTableAction(action, id) {
+        const statusCell = document.getElementById(`status-cell-${id}`);
+        const actionsContainer = document.getElementById(`actions-container-${id}`);
+        
+        // Effet visuel temporaire pendant l'appel réseau
+        actionsContainer.style.opacity = '0.4';
+        
+        try {
+            const response = await fetch(`/rh/requests/${id}/action`, {
+                method: 'POST',
+                headers: { 'Content-Type': 'application/x-www-form-urlencoded' },
+                body: `action=${action}`
+            });
+            
+            if (!response.ok) throw new Error("Erreur de traitement serveur");
+            
+            actionsContainer.style.opacity = '1';
+            
+            if (action === 'approve') {
+                // Remplacer le badge par "Approuvé"
+                statusCell.innerHTML = `<span class="px-2.5 py-1 rounded-full text-xs font-bold bg-emerald-50 text-emerald-700 dark:bg-emerald-950/40 dark:text-emerald-400 border border-emerald-100 dark:border-emerald-900/30">Approuvé</span>`;
+                
+                // Mettre à jour les actions en ajoutant l'icône de téléchargement du titre de congé officiel
+                actionsContainer.innerHTML = `
+                    <div class="flex items-center gap-2">
+                        <span class="text-gray-400 dark:text-gray-500 italic text-xs font-normal">Validé à l'instant</span>
+                        <a href="/rh/requests/titre-conge/${id}" class="p-1.5 bg-blue-50 text-blue-600 hover:bg-blue-600 hover:text-white border border-blue-100 rounded-lg transition flex items-center gap-1 shadow-sm" title="Télécharger l'Attestation / Titre de congé">
+                            <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9 12h6m-6 4h6m2 5H7a2 2 0 01-2-2V5a2 2 0 012-2h5.586a1 1 0 01.707.293l5.414 5.414a1 1 0 01.293.707V19a2 2 0 01-2 2z"/></svg>
+                            <span class="text-[11px] font-bold tracking-wider">PDF</span>
+                        </a>
+                    </div>`;
+                
+                // Actualiser l'attribut data-status pour les filtres actifs
+                statusCell.closest('tr').setAttribute('data-status', 'approved');
+            } else {
+                // Cas d'un refus de demande
+                statusCell.innerHTML = `<span class="px-2.5 py-1 rounded-full text-xs font-bold bg-rose-50 text-rose-700 dark:bg-rose-950/40 dark:text-rose-400 border border-rose-100 dark:border-rose-900/30">Refusé</span>`;
+                actionsContainer.innerHTML = `<span class="text-gray-400 dark:text-gray-500 italic text-xs font-normal pr-2">Refusé à l'instant</span>`;
+                statusCell.closest('tr').setAttribute('data-status', 'rejected');
+            }
+
+        } catch (err) {
+            console.error(err);
+            actionsContainer.style.opacity = '1';
+            alert("Une erreur s'est produite lors du traitement de la demande.");
+        }
+    }
+</script>
+{% endblock %}

@@ -1,0 +1,22 @@
+{% extends "base.html" %}
+{% block content %}
+<div class="p-6 max-w-lg mx-auto">
+    <h1 class="text-2xl font-bold mb-4">{{ 'Modifier' if user else 'Créer' }} utilisateur</h1>
+    <form method="post" class="space-y-4">
+        <input type="email" name="email" value="{{ user.email if user else '' }}" placeholder="Email" required class="w-full p-2 border rounded">
+        <input type="text" name="nom" value="{{ user.nom if user else '' }}" placeholder="Nom" required>
+        <input type="text" name="prenom" value="{{ user.prenom if user else '' }}" placeholder="Prénom" required>
+        <input type="text" name="service" value="{{ user.service if user else '' }}" placeholder="Service" required>
+        <select name="role" required>
+            <option value="agent" {% if user and user.role=='agent' %}selected{% endif %}>Agent</option>
+            <option value="chef_service" {% if user and user.role=='chef_service' %}selected{% endif %}>Chef de service</option>
+            <option value="rh" {% if user and user.role=='rh' %}selected{% endif %}>RH</option>
+            <option value="admin" {% if user and user.role=='admin' %}selected{% endif %}>Admin</option>
+        </select>
+        <input type="date" name="date_embauche" value="{{ user.date_embauche.strftime('%Y-%m-%d') if user else '' }}" required>
+        <label><input type="checkbox" name="is_active" {% if not user or user.is_active %}checked{% endif %}> Actif</label>
+        <input type="password" name="password" placeholder="Mot de passe (laisser vide pour ne pas changer)" class="w-full p-2 border rounded">
+        <button type="submit" class="bg-blue-600 text-white px-4 py-2 rounded">Enregistrer</button>
+    </form>
+</div>
+{% endblock %}

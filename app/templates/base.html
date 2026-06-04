@@ -1,0 +1,219 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>{% block title %}Gestion des Congés{% endblock %}</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <script src="https://unpkg.com/htmx.org@2.0.4"></script>
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600&display=swap" rel="stylesheet">
+    
+    <style>
+        body { font-family: 'Inter', sans-serif; }
+        
+        .sidebar-link {
+            transition: all 0.2s ease;
+        }
+        
+        .sidebar-link.active {
+            background-color: #eff6ff;
+            color: #1e40af;
+            border-left: 4px solid #4f46e5;
+            font-weight: 500;
+        }
+        
+        .nav-icon {
+            width: 20px;
+            height: 20px;
+            color: #64748b;
+        }
+        .sidebar-link.active .nav-icon {
+            color: #4f46e5;
+        }
+        .sidebar-link:hover .nav-icon {
+            color: #4f46e5;
+        }
+    </style>
+    
+    {% block extra_head %}{% endblock %}
+</head>
+<body class="bg-gray-50 text-gray-800">
+    <div class="flex h-screen overflow-hidden">
+        <!-- ========== SIDEBAR ========== -->
+        <aside id="sidebar" class="fixed inset-y-0 left-0 z-50 w-72 bg-white border-r border-gray-200 transform -translate-x-full transition-transform duration-300 md:relative md:translate-x-0 flex flex-col shadow-sm">
+            
+            <!-- Header -->
+            <div class="p-6 border-b border-gray-100">
+                <div class="flex items-center gap-3">
+                    <div class="w-9 h-9 bg-indigo-600 rounded-xl flex items-center justify-center text-white font-bold text-xl">
+                        I
+                    </div>
+                    <div>
+                        <span class="text-2xl font-semibold tracking-tight text-gray-800">ijazati</span>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Navigation -->
+            <div class="flex-1 overflow-y-auto py-6">
+                <nav class="px-3 space-y-1">
+                    {% if request.state.user_role == 'agent' %}
+                        <a href="/employee/dashboard" class="sidebar-link flex items-center gap-3 px-5 py-3 text-sm text-gray-700 rounded-xl hover:bg-gray-50">
+                            <svg xmlns="http://www.w3.org/2000/svg" class="nav-icon" fill="none" viewBox="0 0 24 24" stroke="currentColor">
+                                <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M3 12l2-2m0 0l7-7 7 7M5 10v10a1 1 0 001 1h3m10-11l2 2m-2-2v10a1 1 0 01-1 1h-3m-6 0a1 1 0 001-1v-4a1 1 0 011-1h2a1 1 0 011 1v4a1 1 0 001 1m-6 0h6" />
+                            </svg>
+                            Tableau de bord
+                        </a>
+                        <a href="/employee/balances" class="sidebar-link flex items-center gap-3 px-5 py-3 text-sm text-gray-700 rounded-xl hover:bg-gray-50">
+                            <svg xmlns="http://www.w3.org/2000/svg" class="nav-icon" fill="none" viewBox="0 0 24 24" stroke="currentColor">
+                                <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M13 7h8m0 0v8m0-8l-9 9-4-4-6 6" />
+                            </svg>
+                            Mes soldes
+                        </a>
+                        <a href="/employee/request" class="sidebar-link flex items-center gap-3 px-5 py-3 text-sm text-gray-700 rounded-xl hover:bg-gray-50">
+                            <svg xmlns="http://www.w3.org/2000/svg" class="nav-icon" fill="none" viewBox="0 0 24 24" stroke="currentColor">
+                                <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 4v16m8-8H4" />
+                            </svg>
+                            Nouvelle demande
+                        </a>
+                        <a href="/employee/my-requests" class="sidebar-link flex items-center gap-3 px-5 py-3 text-sm text-gray-700 rounded-xl hover:bg-gray-50">
+                            <svg xmlns="http://www.w3.org/2000/svg" class="nav-icon" fill="none" viewBox="0 0 24 24" stroke="currentColor">
+                                <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M19 11H5m14 0a2 2 0 012 2v6a2 2 0 01-2 2H5a2 2 0 01-2-2v-6a2 2 0 012-2m14 0V9a2 2 0 00-2-2M5 11V9a2 2 0 012-2m0 0V5a2 2 0 012-2" />
+                            </svg>
+                            Mes demandes
+                        </a>
+                        <a href="/employee/calendar" class="sidebar-link flex items-center gap-3 px-5 py-3 text-sm text-gray-700 rounded-xl hover:bg-gray-50">
+                            <svg xmlns="http://www.w3.org/2000/svg" class="nav-icon" fill="none" viewBox="0 0 24 24" stroke="currentColor">
+                                <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M8 7V3m8 4V3m-9 8h10M5 21h14a2 2 0 002-2V7a2 2 0 00-2-2H5a2 2 0 00-2 2v12a2 2 0 002 2z" />
+                            </svg>
+                            Calendrier
+                        </a>
+                        <a href="/employee/profile" class="sidebar-link flex items-center gap-3 px-5 py-3 text-sm text-gray-700 rounded-xl hover:bg-gray-50">
+                            <svg xmlns="http://www.w3.org/2000/svg" class="nav-icon" fill="none" viewBox="0 0 24 24" stroke="currentColor">
+                                <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M16 7a4 4 0 11-8 0 4 4 0 018 0zM12 14a7 7 0 00-7 7h14a7 7 0 00-7-7z" />
+                            </svg>
+                            Mon profil
+                        </a>
+
+                    {% elif request.state.user_role == 'chef_service' %}
+                        <a href="/manager/dashboard" class="sidebar-link flex items-center gap-3 px-5 py-3 text-sm text-gray-700 rounded-xl hover:bg-gray-50">
+                            <svg xmlns="http://www.w3.org/2000/svg" class="nav-icon" fill="none" viewBox="0 0 24 24" stroke="currentColor">
+                                <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M3 12l2-2m0 0l7-7 7 7M5 10v10a1 1 0 001 1h3m10-11l2 2m-2-2v10a1 1 0 01-1 1h-3m-6 0a1 1 0 001-1v-4a1 1 0 011-1h2a1 1 0 011 1v4a1 1 0 001 1m-6 0h6" />
+                            </svg>
+                            Dashboard service
+                        </a>
+                        <a href="/manager/pending-requests" class="sidebar-link flex items-center gap-3 px-5 py-3 text-sm text-gray-700 rounded-xl hover:bg-gray-50">
+                            <svg xmlns="http://www.w3.org/2000/svg" class="nav-icon" fill="none" viewBox="0 0 24 24" stroke="currentColor">
+                                <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9 12l2 2 4-4m5.618-4.016A11.955 11.955 0 0112 2.944a11.955 11.955 0 01-8.618 3.04A12.02 12.02 0 003 9c0 5.591 3.824 10.29 8.944 11.922.42.095.858.143 1.295.143" />
+                            </svg>
+                            Demandes à valider
+                        </a>
+                        <a href="/manager/team-calendar" class="sidebar-link flex items-center gap-3 px-5 py-3 text-sm text-gray-700 rounded-xl hover:bg-gray-50">
+                            <svg xmlns="http://www.w3.org/2000/svg" class="nav-icon" fill="none" viewBox="0 0 24 24" stroke="currentColor">
+                                <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M17 20h5v-2a3 3 0 01-5.356-1.857M17 20H7m5-2v-2c0-.656-.126-1.284-.356-1.852M7 20H2v-2a3 3 0 015.356-1.857M7 20v-2c0-.656.126-1.284.356-1.852" />
+                            </svg>
+                            Calendrier équipe
+                        </a>
+
+                    {% elif request.state.user_role in ('rh', 'admin') %}
+                        <a href="/rh/dashboard" class="sidebar-link flex items-center gap-3 px-5 py-3 text-sm text-gray-700 rounded-xl hover:bg-gray-50">
+                            <svg xmlns="http://www.w3.org/2000/svg" class="nav-icon" fill="none" viewBox="0 0 24 24" stroke="currentColor">
+                                <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M3 12l2-2m0 0l7-7 7 7M5 10v10a1 1 0 001 1h3m10-11l2 2m-2-2v10a1 1 0 01-1 1h-3m-6 0a1 1 0 001-1v-4a1 1 0 011-1h2a1 1 0 011 1v4a1 1 0 001 1m-6 0h6" />
+                            </svg>
+                            Dashboard RH
+                        </a>
+                        <a href="/rh/statistiques" class="sidebar-link flex items-center gap-3 px-5 py-3 text-sm text-gray-700 rounded-xl hover:bg-gray-50">
+                            <svg xmlns="http://www.w3.org/2000/svg" class="nav-icon" fill="none" viewBox="0 0 24 24" stroke="currentColor">
+                                <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M13 7h8m0 0v8m0-8l-9 9-4-4-6 6" />
+                            </svg>
+                            Statistiques
+                        </a>
+                        <a href="/rh/releves" class="sidebar-link flex items-center gap-3 px-5 py-3 text-sm text-gray-700 rounded-xl hover:bg-gray-50">
+                            <svg xmlns="http://www.w3.org/2000/svg" class="nav-icon" fill="none" viewBox="0 0 24 24" stroke="currentColor">
+                                <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M8 7V3m8 4V3m-9 8h10M5 21h14a2 2 0 002-2V7a2 2 0 00-2-2H5a2 2 0 00-2 2v12a2 2 0 002 2z" />
+                            </svg>
+                            Relevés mensuels
+                        </a>
+                        <a href="/rh/users" class="sidebar-link flex items-center gap-3 px-5 py-3 text-sm text-gray-700 rounded-xl hover:bg-gray-50">
+                            <svg xmlns="http://www.w3.org/2000/svg" class="nav-icon" fill="none" viewBox="0 0 24 24" stroke="currentColor">
+                                <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M17 20h5v-2a3 3 0 01-5.356-1.857M17 20H7m5-2v-2c0-.656-.126-1.284-.356-1.852M7 20H2v-2a3 3 0 015.356-1.857M7 20v-2c0-.656.126-1.284.356-1.852" />
+                            </svg>
+                            Utilisateurs
+                        </a>
+                        <a href="/rh/attendance" class="sidebar-link flex items-center gap-3 px-5 py-3 text-sm rounded-xl">
+                            <svg xmlns="http://www.w3.org/2000/svg" class="nav-icon" fill="none" viewBox="0 0 24 24" stroke="currentColor">
+                                <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 8v4l3 3m6-3a9 9 0 11-18 0 9 9 0 0118 0z" />
+                            </svg>
+                            Feuilles de présence
+                        </a>
+                        <a href="/rh/exports/paie" class="sidebar-link flex items-center gap-3 px-5 py-3 text-sm text-gray-700 rounded-xl hover:bg-gray-50">
+                            <svg xmlns="http://www.w3.org/2000/svg" class="nav-icon" fill="none" viewBox="0 0 24 24" stroke="currentColor">
+                                <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M17 17l-5-5m0 0l-5 5m5-5v12" />
+                            </svg>
+                            Export paie
+                        </a>
+                    {% endif %}
+                </nav>
+            </div>
+
+            <!-- Footer -->
+            <div class="p-5 border-t border-gray-100">
+                <div class="flex items-center gap-3">
+                    <div class="w-9 h-9 bg-gray-200 rounded-full flex items-center justify-center text-gray-600 text-lg">
+                        👤
+                    </div>
+                    <div class="flex-1 min-w-0">
+                        <p class="text-sm font-semibold text-gray-800 truncate">{{ request.state.user_email }}</p>
+                        <p class="text-xs text-gray-500 capitalize">{{ request.state.user_role }}</p>
+                    </div>
+                    <a href="/auth/logout" class="p-2 text-red-600 hover:bg-red-50 rounded-xl transition">
+                        <svg xmlns="http://www.w3.org/2000/svg" class="w-5 h-5" fill="none" viewBox="0 0 24 24" stroke="currentColor">
+                            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M17 16l4-4m0 0l-4-4m4 4H7m6 4v1a3 3 0 01-3 3H6a3 3 0 01-3-3V7a3 3 0 013-3h4a3 3 0 013 3v1" />
+                        </svg>
+                    </a>
+                </div>
+            </div>
+        </aside>
+
+        <!-- ========== MAIN CONTENT ========== -->
+        <div class="flex-1 flex flex-col overflow-hidden">
+            <!-- Topbar Mobile -->
+            <header class="bg-white border-b border-gray-100 md:hidden">
+                <div class="flex items-center justify-between p-4">
+                    <button id="open-sidebar" class="text-gray-600">
+                        <svg xmlns="http://www.w3.org/2000/svg" class="w-7 h-7" fill="none" viewBox="0 0 24 24" stroke="currentColor">
+                            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M4 6h16M4 12h16M4 18h16" />
+                        </svg>
+                    </button>
+                    <div class="flex items-center gap-2 font-semibold text-gray-800">
+                        <span class="text-indigo-600">ijazati</span>
+                    </div>
+                </div>
+            </header>
+
+            <main class="flex-1 overflow-y-auto p-6 bg-gray-50">
+                {% block content %}{% endblock %}
+            </main>
+        </div>
+    </div>
+
+    {% include "partials/chat_widget.html" %}
+
+    <script>
+        const sidebar = document.getElementById('sidebar');
+        const openBtn = document.getElementById('open-sidebar');
+        
+        if (openBtn) {
+            openBtn.addEventListener('click', () => {
+                sidebar.classList.remove('-translate-x-full');
+            });
+        }
+
+        document.querySelectorAll('.sidebar-link').forEach(link => {
+            if (link.getAttribute('href') === window.location.pathname) {
+                link.classList.add('active');
+            }
+        });
+    </script>
+</body>
+</html>

@@ -1,0 +1,62 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Connexion | Gestion des congés</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <link href="https://fonts.googleapis.com/css2?family=Inter:opsz@14..32&display=swap" rel="stylesheet">
+    <style>
+        body { font-family: 'Inter', sans-serif; }
+    </style>
+</head>
+<body class="bg-gradient-to-br from-slate-50 to-gray-100 min-h-screen">
+    <div class="min-h-screen flex items-center justify-center p-4">
+        <div class="max-w-md w-full bg-white rounded-3xl shadow-xl p-8">
+            
+            <div class="text-center mb-8">
+                <div class="mx-auto w-20 h-20 bg-indigo-100 rounded-2xl flex items-center justify-center">
+                    <svg class="w-11 h-11 text-indigo-600" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                        <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" 
+                              d="M8 7V3m8 4V3m-9 8h10M5 21h14a2 2 0 002-2V7a2 2 0 00-2-2H5a2 2 0 00-2 2v12a2 2 0 002 2z" />
+                    </svg>
+                </div>
+                <h1 class="text-3xl font-bold text-gray-900 mt-6">Ijazati</h1>
+                <p class="text-gray-600 mt-2">Gestion des congés</p>
+            </div>
+
+            <form method="post" action="/auth/login" class="space-y-6">
+                <div>
+                    <label for="email" class="block text-sm font-medium text-gray-700">Email professionnel</label>
+                    <input type="email" id="email" name="email" required
+                           class="mt-1 w-full px-4 py-3 border border-gray-300 rounded-2xl focus:ring-2 focus:ring-indigo-500 focus:border-indigo-500 bg-white transition"
+                           placeholder="votre.nom@administration.ma">
+                </div>
+                
+                <div>
+                    <label for="password" class="block text-sm font-medium text-gray-700">Mot de passe</label>
+                    <input type="password" id="password" name="password" required
+                           class="mt-1 w-full px-4 py-3 border border-gray-300 rounded-2xl focus:ring-2 focus:ring-indigo-500 focus:border-indigo-500 bg-white transition"
+                           placeholder="••••••••">
+                </div>
+
+                {% if error %}
+                <div class="bg-red-50 border border-red-200 p-4 rounded-2xl">
+                    <p class="text-sm text-red-700">{{ error }}</p>
+                </div>
+                {% endif %}
+
+                <button type="submit"
+                        class="w-full bg-indigo-600 hover:bg-indigo-700 text-white font-semibold py-3.5 rounded-2xl transition-all duration-200 shadow-md hover:shadow-lg active:scale-95">
+                    Se connecter
+                </button>
+            </form>
+
+            <div class="mt-8 text-center text-xs text-gray-500">
+                © 2026 - Administration Marocaine<br>
+                Tous droits réservés
+            </div>
+        </div>
+    </div>
+</body>
+</html>

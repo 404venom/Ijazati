@@ -1,0 +1,461 @@
+{% extends "base.html" %}
+{% block title %}Feuilles de Présence - RH{% endblock %}
+
+{% block content %}
+<div class="p-6 max-w-7xl mx-auto">
+    <div class="flex justify-between items-center mb-8">
+        <div>
+            <h1 class="text-3xl font-bold text-gray-900">Feuilles de Présence</h1>
+            <p class="text-gray-600 mt-1">Suivi des présences et absences</p>
+        </div>
+        <div class="flex gap-3">
+            <button onclick="exportExcel()" 
+                    class="bg-emerald-600 hover:bg-emerald-700 text-white px-5 py-2.5 rounded-xl flex items-center gap-2 transition">
+                <svg class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                    <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9 17v-2m3 2v-4m3 4v-6m2 10H7a2 2 0 01-2-2V5a2 2 0 012-2h5.586a1 1 0 01.707.293l5.414 5.414a1 1 0 01.293.707V19a2 2 0 01-2 2z" />
+                </svg>
+                Excel
+            </button>
+            <button onclick="exportPDF()" 
+                    class="bg-rose-600 hover:bg-rose-700 text-white px-5 py-2.5 rounded-xl flex items-center gap-2 transition">
+                <svg class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                    <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M7 21h10a2 2 0 002-2V9.414a1 1 0 00-.293-.707l-5.414-5.414A1 1 0 0012.586 3H7a2 2 0 00-2 2v14a2 2 0 002 2z" />
+                </svg>
+                PDF
+            </button>
+        </div>
+    </div>
+
+    <!-- Summary Cards -->
+    <div class="grid grid-cols-1 md:grid-cols-4 gap-6 mb-8">
+        <div class="bg-white rounded-2xl shadow-sm border border-gray-100 p-6">
+            <div class="flex items-center justify-between">
+                <div>
+                    <p class="text-sm text-gray-500">Présents</p>
+                    <p id="present-count" class="text-3xl font-semibold text-emerald-600 mt-1">0</p>
+                </div>
+                <div class="w-12 h-12 bg-emerald-100 rounded-full flex items-center justify-center text-emerald-600">
+                    <svg class="w-6 h-6" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                        <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M5 13l4 4L19 7" />
+                    </svg>
+                </div>
+            </div>
+        </div>
+        <div class="bg-white rounded-2xl shadow-sm border border-gray-100 p-6">
+            <div class="flex items-center justify-between">
+                <div>
+                    <p class="text-sm text-gray-500">Absents</p>
+                    <p id="absent-count" class="text-3xl font-semibold text-rose-600 mt-1">0</p>
+                </div>
+                <div class="w-12 h-12 bg-rose-100 rounded-full flex items-center justify-center text-rose-600">
+                    <svg class="w-6 h-6" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                        <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M6 18L18 6M6 6l12 12" />
+                    </svg>
+                </div>
+            </div>
+        </div>
+        <div class="bg-white rounded-2xl shadow-sm border border-gray-100 p-6">
+            <div class="flex items-center justify-between">
+                <div>
+                    <p class="text-sm text-gray-500">Taux de Présence</p>
+                    <p id="presence-rate" class="text-3xl font-semibold text-indigo-600 mt-1">0%</p>
+                </div>
+                <div class="w-12 h-12 bg-indigo-100 rounded-full flex items-center justify-center text-indigo-600">
+                    <svg class="w-6 h-6" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                        <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9 19v-6a2 2 0 00-2-2H5a2 2 0 00-2 2v6a2 2 0 002 2h2a2 2 0 002-2zm0 0V9a2 2 0 012-2h2a2 2 0 012 2v10m-6 0a2 2 0 002 2h2a2 2 0 002-2m0 0V5a2 2 0 012-2h2a2 2 0 012 2v14a2 2 0 01-2 2h-2a2 2 0 01-2-2z" />
+                    </svg>
+                </div>
+            </div>
+        </div>
+        <div class="bg-white rounded-2xl shadow-sm border border-gray-100 p-6">
+            <div class="flex items-center justify-between">
+                <div>
+                    <p class="text-sm text-gray-500">Total Enregistrements</p>
+                    <p id="total-logs" class="text-3xl font-semibold text-gray-700 mt-1">0</p>
+                </div>
+                <div class="w-12 h-12 bg-gray-100 rounded-full flex items-center justify-center text-gray-600">
+                    <svg class="w-6 h-6" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                        <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M19 11H5m14 0a2 2 0 012 2v6a2 2 0 01-2 2H5a2 2 0 01-2-2v-6a2 2 0 012-2m14 0V9a2 2 0 00-2-2M5 11V9a2 2 0 012-2m0 0V5a2 2 0 012-2" />
+                    </svg>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- Tabs -->
+    <div class="mb-6 border-b border-gray-200">
+        <div class="flex gap-8">
+            <button onclick="switchTab(0)" id="tab-0"
+                    class="tab-button pb-4 text-lg font-medium border-b-2 border-indigo-600 text-indigo-600">
+                Liste des Présences
+            </button>
+            <button onclick="switchTab(1)" id="tab-1"
+                    class="tab-button pb-4 text-lg font-medium text-gray-500 hover:text-gray-700">
+                Vue Calendrier
+            </button>
+        </div>
+    </div>
+
+    <!-- Filters -->
+    <div class="bg-white rounded-2xl shadow-sm border border-gray-100 p-6 mb-8">
+        <div class="grid grid-cols-1 md:grid-cols-6 gap-4">
+            <div>
+                <label class="block text-sm font-medium text-gray-700 mb-1">Mois</label>
+                <select id="month-filter" class="w-full border border-gray-300 rounded-xl px-4 py-3 focus:ring-2 focus:ring-indigo-500">
+                </select>
+            </div>
+            <div>
+                <label class="block text-sm font-medium text-gray-700 mb-1">Année</label>
+                <select id="year-filter" class="w-full border border-gray-300 rounded-xl px-4 py-3 focus:ring-2 focus:ring-indigo-500">
+                </select>
+            </div>
+            <div>
+                <label class="block text-sm font-medium text-gray-700 mb-1">Jour (optionnel)</label>
+                <input type="date" id="day-picker" class="w-full border border-gray-300 rounded-xl px-4 py-3">
+            </div>
+            <div>
+                <label class="block text-sm font-medium text-gray-700 mb-1">Service</label>
+                <select id="service-filter" class="w-full border border-gray-300 rounded-xl px-4 py-3 focus:ring-2 focus:ring-indigo-500">
+                    <option value="">Tous les services</option>
+                </select>
+            </div>
+            <div>
+                <label class="block text-sm font-medium text-gray-700 mb-1">Employé</label>
+                <input type="text" id="employee-search" placeholder="Rechercher..." 
+                       class="w-full border border-gray-300 rounded-xl px-4 py-3 focus:ring-2 focus:ring-indigo-500">
+            </div>
+            <div class="flex gap-2 items-end">
+                <button onclick="selectToday()" 
+                        class="bg-gray-200 hover:bg-gray-300 text-gray-700 py-3 px-4 rounded-xl font-medium transition">
+                    Aujourd'hui
+                </button>
+                <button onclick="loadData()" 
+                        class="flex-1 bg-indigo-600 hover:bg-indigo-700 text-white py-3 rounded-xl font-medium transition flex items-center justify-center gap-2">
+                    <svg class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                        <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M21 21l-6-6m2-5a7 7 0 11-14 0 7 7 0 0114 0z" />
+                    </svg>
+                    Filtrer
+                </button>
+            </div>
+        </div>
+    </div>
+
+    <!-- List View -->
+    <div id="list-view">
+        <div class="bg-white rounded-2xl shadow-sm border border-gray-100 overflow-hidden">
+            <div class="overflow-x-auto">
+                <table class="min-w-full divide-y divide-gray-200">
+                    <thead class="bg-gray-50">
+                        <tr>
+                            <th class="px-6 py-4 text-left text-xs font-semibold text-gray-500 uppercase">Employé</th>
+                            <th class="px-6 py-4 text-left text-xs font-semibold text-gray-500 uppercase">Service</th>
+                            <th class="px-6 py-4 text-left text-xs font-semibold text-gray-500 uppercase">Entrée</th>
+                            <th class="px-6 py-4 text-left text-xs font-semibold text-gray-500 uppercase">Sortie</th>
+                            <th class="px-6 py-4 text-left text-xs font-semibold text-gray-500 uppercase">Durée</th>
+                            <th class="px-6 py-4 text-left text-xs font-semibold text-gray-500 uppercase">Statut</th>
+                        </tr>
+                    </thead>
+                    <tbody id="attendance-tbody" class="divide-y divide-gray-100 text-sm"></tbody>
+                </table>
+            </div>
+        </div>
+    </div>
+
+    <!-- Calendar View -->
+    <div id="calendar-view" class="hidden">
+        <div class="bg-white rounded-2xl shadow-sm p-8">
+            <h2 class="text-xl font-semibold mb-6">Calendrier des Présences - <span id="calendar-title"></span></h2>
+            <div id="calendar-grid" class="grid grid-cols-7 gap-2 text-center">
+                <!-- Populated by JS -->
+            </div>
+            <p class="text-center text-sm text-gray-500 mt-8">
+                Cliquez sur une date pour voir le détail
+            </p>
+        </div>
+    </div>
+</div>
+
+<script>
+// Tab Management
+let currentTab = 0;
+function switchTab(tab) {
+    currentTab = tab;
+    document.querySelectorAll('.tab-button').forEach((btn, i) => {
+        if (i === tab) {
+            btn.classList.add('border-b-2', 'border-indigo-600', 'text-indigo-600');
+            btn.classList.remove('text-gray-500');
+        } else {
+            btn.classList.remove('border-b-2', 'border-indigo-600', 'text-indigo-600');
+            btn.classList.add('text-gray-500');
+        }
+    });
+    document.getElementById('list-view').classList.toggle('hidden', tab !== 0);
+    document.getElementById('calendar-view').classList.toggle('hidden', tab !== 1);
+    if (tab === 1) renderCalendar();
+}
+
+// Populate filters
+async function initFilters() {
+    const now = new Date();
+    
+    // Months
+    const monthSelect = document.getElementById('month-filter');
+    const months = ["Janvier","Février","Mars","Avril","Mai","Juin","Juillet","Août","Septembre","Octobre","Novembre","Décembre"];
+    months.forEach((m, i) => {
+        const opt = document.createElement('option');
+        opt.value = i + 1;
+        opt.textContent = m;
+        if (i + 1 === now.getMonth() + 1) opt.selected = true;
+        monthSelect.appendChild(opt);
+    });
+
+    // Years
+    const yearSelect = document.getElementById('year-filter');
+    for (let y = now.getFullYear() - 2; y <= now.getFullYear() + 1; y++) {
+        const opt = document.createElement('option');
+        opt.value = y;
+        opt.textContent = y;
+        if (y === now.getFullYear()) opt.selected = true;
+        yearSelect.appendChild(opt);
+    }
+
+    // Services
+    try {
+        const res = await fetch('/rh/services');
+        if (res.ok) {
+            const services = await res.json();
+            const serviceSelect = document.getElementById('service-filter');
+            services.forEach(s => {
+                const opt = document.createElement('option');
+                opt.value = s;
+                opt.textContent = s;
+                serviceSelect.appendChild(opt);
+            });
+        }
+    } catch(e) { console.error('Services load error', e); }
+}
+
+// Main data loading
+async function loadData() {
+    const month = document.getElementById('month-filter').value;
+    const year = document.getElementById('year-filter').value;
+    const service = document.getElementById('service-filter').value;
+    const search = document.getElementById('employee-search').value;
+    const specificDay = document.getElementById('day-picker').value;
+
+    if (specificDay) {
+        // Day view – show ALL employees (present + absent)
+        const params = new URLSearchParams({ date: specificDay });
+        if (service) params.append('service', service);
+        try {
+            const res = await fetch(`/rh/attendance/day-status?${params}`);
+            let data = await res.json();
+            if (search) {
+                data = data.filter(row => row.user_fullname.toLowerCase().includes(search.toLowerCase()));
+            }
+            renderTableDayView(data);
+            updateSummaryCards(data);
+        } catch (e) {
+            console.error('Day status error', e);
+            renderTableDayView([]);
+        }
+    } else {
+        // Month view – only employees with check-ins (original behavior)
+        const startDate = `${year}-${String(month).padStart(2,'0')}-01`;
+        const lastDay = new Date(year, month, 0).getDate();
+        const endDate = `${year}-${String(month).padStart(2,'0')}-${lastDay}`;
+        const params = new URLSearchParams({ start_date: startDate, end_date: endDate });
+        if (service) params.append('service', service);
+        if (search) params.append('search', search);
+        const res = await fetch(`/rh/attendance/data?${params}`);
+        const data = await res.json();
+        renderTable(data);
+        updateSummaryCards(data);
+    }
+}
+
+function renderTable(data) {
+    const tbody = document.getElementById('attendance-tbody');
+    if (!data.length) {
+        tbody.innerHTML = `<tr><td colspan="6" class="px-6 py-12 text-center text-gray-400">Aucune donnée trouvée</td></tr>`;
+        return;
+    }
+    tbody.innerHTML = data.map(row => `
+        <tr class="hover:bg-gray-50 transition">
+            <td class="px-6 py-4 font-medium">${escapeHtml(row.user_fullname)}</td>
+            <td class="px-6 py-4 text-gray-600">${escapeHtml(row.service)}</td>
+            <td class="px-6 py-4 font-mono">${row.check_in || '—'}</td>
+            <td class="px-6 py-4 font-mono">${row.check_out || '—'}</td>
+            <td class="px-6 py-4 font-mono">${row.duration_minutes ? row.duration_minutes + ' min' : '—'}</td>
+            <td class="px-6 py-4">
+                <span class="px-3 py-1 rounded-full text-xs font-medium ${row.status === 'Présent' ? 'bg-emerald-100 text-emerald-700' : 'bg-amber-100 text-amber-700'}">
+                    ${row.status}
+                </span>
+            </td>
+         </tr>
+    `).join('');
+}
+
+function renderTableDayView(data) {
+    const tbody = document.getElementById('attendance-tbody');
+    if (!data.length) {
+        tbody.innerHTML = `<tr><td colspan="6" class="px-6 py-12 text-center text-gray-400">Aucun employé trouvé</td></tr>`;
+        return;
+    }
+    tbody.innerHTML = data.map(row => `
+        <tr class="hover:bg-gray-50 transition">
+            <td class="px-6 py-4 font-medium">${escapeHtml(row.user_fullname)}</td>
+            <td class="px-6 py-4 text-gray-600">${escapeHtml(row.service)}</td>
+            <td class="px-6 py-4 font-mono">${row.check_in || '—'}</td>
+            <td class="px-6 py-4 font-mono">${row.check_out || '—'}</td>
+            <td class="px-6 py-4 font-mono">${row.duration_minutes ? row.duration_minutes + ' min' : '—'}</td>
+            <td class="px-6 py-4">
+                <span class="px-3 py-1 rounded-full text-xs font-medium ${row.status === 'Présent' ? 'bg-emerald-100 text-emerald-700' : 'bg-rose-100 text-rose-700'}">
+                    ${row.status}
+                </span>
+            </td>
+         </tr>
+    `).join('');
+}
+
+function updateSummaryCards(data) {
+    const present = data.filter(r => r.status === 'Présent').length;
+    const total = data.length;
+    const rate = total ? Math.round((present / total) * 100) : 0;
+    document.getElementById('present-count').textContent = present;
+    document.getElementById('absent-count').textContent = total - present;
+    document.getElementById('presence-rate').textContent = rate + '%';
+    document.getElementById('total-logs').textContent = total;
+}
+
+function selectToday() {
+    const today = new Date().toISOString().split('T')[0];
+    document.getElementById('day-picker').value = today;
+    loadData();
+}
+
+// Calendar View (simple month grid)
+async function renderCalendar() {
+    const month = document.getElementById('month-filter').value;
+    const year = document.getElementById('year-filter').value;
+    const service = document.getElementById('service-filter').value;
+    document.getElementById('calendar-title').textContent = 
+        document.getElementById('month-filter').options[document.getElementById('month-filter').selectedIndex].text + 
+        ' ' + year;
+
+    const startDate = `${year}-${String(month).padStart(2,'0')}-01`;
+    const lastDay = new Date(year, month, 0).getDate();
+    const endDate = `${year}-${String(month).padStart(2,'0')}-${lastDay}`;
+    const params = new URLSearchParams({ start_date: startDate, end_date: endDate });
+    if (service) params.append('service', service);
+    const res = await fetch(`/rh/attendance/summary?${params}`);
+    const summary = await res.json();
+
+    const days = ['Lun', 'Mar', 'Mer', 'Jeu', 'Ven', 'Sam', 'Dim'];
+    let html = days.map(d => `<div class="p-2 font-semibold text-gray-600">${d}</div>`).join('');
+    
+    const firstDay = new Date(year, month-1, 1);
+    let startWeekday = firstDay.getDay();
+    let offset = (startWeekday === 0 ? 6 : startWeekday - 1);
+    
+    const daysInMonth = lastDay;
+    let day = 1;
+    let gridRows = [];
+    let weekCells = [];
+    for (let i = 0; i < offset; i++) weekCells.push('<div class="p-3 bg-gray-50 rounded-lg"></div>');
+    while (day <= daysInMonth) {
+        const dateStr = `${year}-${String(month).padStart(2,'0')}-${String(day).padStart(2,'0')}`;
+        const dayData = summary[dateStr];
+        let statusClass = 'bg-gray-50 text-gray-400';
+        let statusText = '';
+        if (dayData) {
+            if (dayData.present === dayData.total && dayData.total > 0) {
+                statusClass = 'bg-emerald-100 text-emerald-700';
+                statusText = '✓';
+            } else if (dayData.partial > 0) {
+                statusClass = 'bg-amber-100 text-amber-700';
+                statusText = '◐';
+            } else if (dayData.absent === dayData.total && dayData.total > 0) {
+                statusClass = 'bg-rose-100 text-rose-700';
+                statusText = '✗';
+            }
+        }
+        weekCells.push(`<div class="p-3 rounded-lg ${statusClass} cursor-pointer hover:shadow" onclick="showDayDetails('${dateStr}')"><span class="font-medium">${day}</span><br><span class="text-xs">${statusText}</span></div>`);
+        if (weekCells.length === 7) {
+            gridRows.push(`<div class="grid grid-cols-7 gap-2 mb-2">${weekCells.join('')}</div>`);
+            weekCells = [];
+        }
+        day++;
+    }
+    if (weekCells.length) {
+        while (weekCells.length < 7) weekCells.push('<div class="p-3 bg-gray-50 rounded-lg"></div>');
+        gridRows.push(`<div class="grid grid-cols-7 gap-2 mb-2">${weekCells.join('')}</div>`);
+    }
+    document.getElementById('calendar-grid').innerHTML = html + '<div class="col-span-7 mb-2"></div>' + gridRows.join('');
+}
+
+async function showDayDetails(dateStr) {
+    const service = document.getElementById('service-filter').value;
+    const params = new URLSearchParams({ date: dateStr });
+    if (service) params.append('service', service);
+    const res = await fetch(`/rh/attendance/day-status?${params}`);
+    const employees = await res.json();
+    if (employees.length) {
+        let msg = `Présences du ${dateStr}:\n`;
+        employees.forEach(emp => {
+            msg += `${emp.user_fullname}: ${emp.check_in || 'absent'} ${emp.check_out ? '-' + emp.check_out : ''}\n`;
+        });
+        alert(msg);
+    } else {
+        alert('Aucune donnée pour cette date');
+    }
+}
+
+function exportExcel() {
+    const month = document.getElementById('month-filter').value;
+    const year = document.getElementById('year-filter').value;
+    const service = document.getElementById('service-filter').value;
+    const search = document.getElementById('employee-search').value;
+    const specificDay = document.getElementById('day-picker').value;
+    let url;
+    if (specificDay) {
+        url = `/rh/attendance/export/excel?start_date=${specificDay}&end_date=${specificDay}`;
+    } else {
+        const lastDay = new Date(year, month, 0).getDate();
+        url = `/rh/attendance/export/excel?start_date=${year}-${String(month).padStart(2,'0')}-01&end_date=${year}-${String(month).padStart(2,'0')}-${lastDay}`;
+    }
+    if (service) url += `&service=${encodeURIComponent(service)}`;
+    if (search) url += `&search=${encodeURIComponent(search)}`;
+    window.location.href = url;
+}
+
+function exportPDF() {
+    const month = document.getElementById('month-filter').value;
+    const year = document.getElementById('year-filter').value;
+    const service = document.getElementById('service-filter').value;
+    const search = document.getElementById('employee-search').value;
+    const specificDay = document.getElementById('day-picker').value;
+    let url;
+    if (specificDay) {
+        url = `/rh/attendance/export/pdf?start_date=${specificDay}&end_date=${specificDay}`;
+    } else {
+        const lastDay = new Date(year, month, 0).getDate();
+        url = `/rh/attendance/export/pdf?start_date=${year}-${String(month).padStart(2,'0')}-01&end_date=${year}-${String(month).padStart(2,'0')}-${lastDay}`;
+    }
+    if (service) url += `&service=${encodeURIComponent(service)}`;
+    if (search) url += `&search=${encodeURIComponent(search)}`;
+    window.location.href = url;
+}
+
+function escapeHtml(str) {
+    if (!str) return '';
+    return str.replace(/[&<>]/g, m => ({'&':'&amp;','<':'&lt;','>':'&gt;'})[m]);
+}
+
+// Initialize
+document.addEventListener('DOMContentLoaded', () => {
+    initFilters();
+    loadData();
+});
+</script>
+{% endblock %}

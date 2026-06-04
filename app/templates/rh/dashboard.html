@@ -1,0 +1,223 @@
+{% extends "base.html" %}
+{% block title %}Centre de Commandement RH{% endblock %}
+
+{% block content %}
+<div class="p-6 max-w-7xl mx-auto space-y-6">
+    
+    <div class="flex flex-col md:flex-row md:justify-between md:items-center bg-gradient-to-r from-slate-900 to-indigo-950 p-6 rounded-2xl shadow-lg text-white">
+        <div>
+            <h1 class="text-2xl font-bold tracking-tight">Bonjour, Centre RH 👋</h1>
+            <p class="text-indigo-200 text-sm mt-1">Voici l'activité en temps réel du Conseil Provincial de Safi.</p>
+        </div>
+        <div class="mt-4 md:mt-0 flex items-center gap-3">
+            <span class="text-xs bg-indigo-500/30 px-3 py-1.5 rounded-full font-medium text-indigo-200 border border-indigo-400/20" id="live-clock">
+                Chargement de l'heure...
+            </span>
+            <button onclick="loadDashboardData()" class="bg-white/10 hover:bg-white/20 p-2 rounded-xl transition group">
+                <svg class="w-5 h-5 text-white group-hover:rotate-180 transition duration-500" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                    <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M4 4v5h.582m15.356 2A8.001 8.001 0 1121.253 8H18" />
+                </svg>
+            </button>
+        </div>
+    </div>
+
+    <div class="grid grid-cols-1 lg:grid-cols-3 gap-6">
+        
+        <div class="lg:col-span-2 space-y-6">
+            
+            <div class="bg-white dark:bg-gray-800 rounded-2xl border border-gray-100 dark:border-gray-700 shadow-sm p-6">
+                <div class="flex justify-between items-center mb-4">
+                    <div>
+                        <h2 class="text-lg font-bold text-gray-900 dark:text-white">Approbations Flash</h2>
+                        <p class="text-gray-500 text-xs">Validez ou refusez les demandes urgentes en un clic</p>
+                    </div>
+                    <span class="bg-amber-50 dark:bg-amber-950/40 text-amber-600 dark:text-amber-400 text-xs px-2.5 py-1 rounded-full font-semibold" id="pending-badge">
+                        0 en attente
+                    </span>
+                </div>
+
+                <div id="flash-requests-container" class="space-y-3 min-h-[150px]">
+                    <div class="flex items-center justify-center h-32 text-gray-400 text-sm">
+                        Chargement des demandes...
+                    </div>
+                </div>
+            </div>
+
+            <div class="grid grid-cols-2 sm:grid-cols-3 gap-4">
+                <a href="/rh/requests" class="p-4 bg-white dark:bg-gray-800 rounded-2xl border border-gray-100 dark:border-gray-700 shadow-sm hover:shadow-md hover:-translate-y-0.5 transition duration-200 flex flex-col items-center text-center group">
+                    <div class="p-3 bg-indigo-50 dark:bg-indigo-950 rounded-xl mb-2 text-indigo-600 dark:text-indigo-400 group-hover:bg-indigo-600 group-hover:text-white transition">
+                        <svg class="w-6 h-6" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9 12h6m-6 4h6m2 5H7a2 2 0 01-2-2V5a2 2 0 012-2h5.586a1 1 0 01.707.293l5.414 5.414a1 1 0 01.293.707V19a2 2 0 01-2 2z"/></svg>
+                    </div>
+                    <span class="text-xs font-semibold text-gray-700 dark:text-gray-300">Tous les congés</span>
+                </a>
+                <a href="/rh/attendance" class="p-4 bg-white dark:bg-gray-800 rounded-2xl border border-gray-100 dark:border-gray-700 shadow-sm hover:shadow-md hover:-translate-y-0.5 transition duration-200 flex flex-col items-center text-center group">
+                    <div class="p-3 bg-emerald-50 dark:bg-emerald-950 rounded-xl mb-2 text-emerald-600 dark:text-emerald-400 group-hover:bg-emerald-600 group-hover:text-white transition">
+                        <svg class="w-6 h-6" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 8v4l3 3m6-3a9 9 0 11-18 0 9 9 0 0118 0z"/></svg>
+                    </div>
+                    <span class="text-xs font-semibold text-gray-700 dark:text-gray-300">Présences & Pointage</span>
+                </a>
+                <a href="/rh/stats-page" class="p-4 bg-white dark:bg-gray-800 rounded-2xl border border-gray-100 dark:border-gray-700 shadow-sm hover:shadow-md hover:-translate-y-0.5 transition duration-200 flex flex-col items-center text-center group col-span-2 sm:col-span-1">
+                    <div class="p-3 bg-purple-50 dark:bg-purple-950 rounded-xl mb-2 text-purple-600 dark:text-purple-400 group-hover:bg-purple-600 group-hover:text-white transition">
+                        <svg class="w-6 h-6" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M11 3.055A9.003 9.003 0 1020.945 13H11V3.055z"/></svg>
+                    </div>
+                    <span class="text-xs font-semibold text-gray-700 dark:text-gray-300">Analyses / Rapports</span>
+                </a>
+            </div>
+
+        </div>
+
+        <div class="space-y-6">
+            
+            <div class="bg-white dark:bg-gray-800 rounded-2xl border border-gray-100 dark:border-gray-700 shadow-sm p-6 flex flex-col items-center text-center">
+                <h3 class="text-sm font-bold text-gray-800 dark:text-gray-200 w-full text-left mb-4">Présence d'Aujourd'hui</h3>
+                
+                <div class="relative flex items-center justify-center mb-4">
+                    <svg class="w-32 h-32 transform -rotate-90">
+                        <circle cx="64" cy="64" r="52" stroke="#f3f4f6" stroke-width="10" fill="transparent" class="dark:stroke-gray-700" />
+                        <circle cx="64" cy="64" r="52" stroke="#4f46e5" stroke-width="10" fill="transparent" 
+                                stroke-dasharray="326.7" stroke-dashoffset="326.7" id="presence-progress-bar"
+                                stroke-linecap="round" class="transition-all duration-1000 ease-out" />
+                    </svg>
+                    <div class="absolute flex flex-col items-center">
+                        <span class="text-2xl font-extrabold text-gray-900 dark:text-white" id="presence-percentage">0%</span>
+                        <span class="text-[10px] uppercase text-gray-400 tracking-wider font-semibold">Actifs</span>
+                    </div>
+                </div>
+                
+                <div class="text-xs text-gray-500 dark:text-gray-400 font-medium" id="presence-counters">
+                    0 présents sur 0 employés
+                </div>
+            </div>
+
+            <div class="bg-white dark:bg-gray-800 rounded-2xl border border-gray-100 dark:border-gray-700 shadow-sm p-6">
+                <h3 class="text-sm font-bold text-gray-800 dark:text-gray-200 mb-3 flex items-center gap-2">
+                    <svg class="w-4 h-4 text-amber-500" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 9v2m0 4h.01m-6.938 4h13.856c1.54 0 2.502-1.667 1.732-3L13.732 4c-.77-1.333-2.694-1.333-3.464 0L3.34 16c-.77 1.333.192 3 1.732 3z"/></svg>
+                    Vigilance & Alertes RH
+                </h3>
+                
+                <div id="alerts-container" class="space-y-2.5">
+                    <p class="text-xs text-gray-400 italic">Aucune alerte à signaler.</p>
+                </div>
+            </div>
+
+        </div>
+    </div>
+</div>
+
+<script>
+    function updateClock() {
+        const now = new Date();
+        const options = { weekday: 'long', year: 'numeric', month: 'long', day: 'numeric', hour: '2-digit', minute: '2-digit' };
+        document.getElementById('live-clock').textContent = 'Live • ' + now.toLocaleDateString('fr-FR', options);
+    }
+    setInterval(updateClock, 60000);
+    updateClock();
+
+    async function loadDashboardData() {
+        try {
+            const response = await fetch('/rh/dashboard-data');
+            if (!response.ok) throw new Error("Impossible de synchroniser le dashboard");
+            const data = await response.json();
+
+            // 1. Mettre à jour le widget Présence (Circle Progress)
+            const rate = data.presence.rate;
+            document.getElementById('presence-percentage').textContent = `${rate}%`;
+            document.getElementById('presence-counters').textContent = `${data.presence.present_count} présents sur ${data.presence.total_employees} agents`;
+            
+            // Calcul du périmètre de l'anneau SVG : 2 * PI * r = 2 * 3.14159 * 52 = ~326.7
+            const strokeDashoffset = 326.7 - (326.7 * rate / 100);
+            document.getElementById('presence-progress-bar').style.strokeDashoffset = strokeDashoffset;
+
+            // 2. Mettre à jour le Centre d'Approbation Flash
+            const requestsContainer = document.getElementById('flash-requests-container');
+            document.getElementById('pending-badge').textContent = `${data.flash_requests.length} en attente`;
+            
+            if (data.flash_requests.length === 0) {
+                requestsContainer.innerHTML = `
+                    <div class="flex flex-col items-center justify-center h-32 bg-gray-50 dark:bg-gray-700/30 rounded-xl border border-dashed border-gray-200 dark:border-gray-600 p-4">
+                        <svg class="w-8 h-8 text-green-500 mb-1" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9 12l2 2 4-4m6 2a9 9 0 11-18 0 9 9 0 0118 0z"/></svg>
+                        <p class="text-xs font-medium text-gray-600 dark:text-gray-300">Parfait ! Aucune demande en attente.</p>
+                    </div>`;
+            } else {
+                let html = '';
+                data.flash_requests.forEach(req => {
+                    html += `
+                        <div id="req-card-${req.id}" class="p-4 bg-gray-50 dark:bg-gray-700/50 rounded-xl border border-gray-100 dark:border-gray-600 flex justify-between items-center hover:border-indigo-100 transition">
+                            <div class="space-y-1 pr-2">
+                                <div class="flex items-center gap-2">
+                                    <span class="text-sm font-bold text-gray-800 dark:text-white">${req.fullname}</span>
+                                    <span class="text-[10px] bg-indigo-100 text-indigo-700 dark:bg-indigo-900/50 dark:text-indigo-300 px-2 py-0.5 rounded-full font-medium">${req.type}</span>
+                                </div>
+                                <p class="text-xs font-semibold text-gray-600 dark:text-gray-300">${req.dates} <span class="text-indigo-600">(${req.days} j)</span></p>
+                                <p class="text-[11px] text-gray-400 italic truncate max-w-xs">« ${req.reason || 'Aucun motif renseigné'} »</p>
+                            </div>
+                            <div class="flex items-center gap-1.5 shrink-0">
+                                <button onclick="executeFlashAction('approve', '${req.id}')" class="p-2 bg-emerald-50 text-emerald-600 hover:bg-emerald-600 hover:text-white rounded-lg transition" title="Approuver">
+                                    <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M5 13l4 4L19 7"/></svg>
+                                </button>
+                                <button onclick="executeFlashAction('reject', '${req.id}')" class="p-2 bg-rose-50 text-rose-600 hover:bg-rose-600 hover:text-white rounded-lg transition" title="Refuser">
+                                    <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M6 18L18 6M6 6l12 12"/></svg>
+                                </button>
+                            </div>
+                        </div>
+                    `;
+                });
+                requestsContainer.innerHTML = html;
+            }
+
+            // 3. Mettre à jour le panneau d'alertes
+            const alertsContainer = document.getElementById('alerts-container');
+            if (data.alerts.length === 0) {
+                alertsContainer.innerHTML = '<p class="text-xs text-green-600 dark:text-green-400 font-medium bg-green-50 dark:bg-green-950/20 p-3 rounded-xl border border-green-100 dark:border-green-900/30">✓ Tous les indicateurs opérationnels sont au vert.</p>';
+            } else {
+                let alertHtml = '';
+                data.alerts.forEach(al => {
+                    let colorClasses = 'bg-blue-50 text-blue-700 border-blue-100 dark:bg-blue-950/20 dark:text-blue-400 dark:border-blue-900/30';
+                    if (al.type === 'danger') colorClasses = 'bg-rose-50 text-rose-700 border-rose-100 dark:bg-rose-950/20 dark:text-rose-400 dark:border-rose-900/30';
+                    if (al.type === 'warning') colorClasses = 'bg-amber-50 text-amber-700 border-amber-100 dark:bg-amber-950/20 dark:text-amber-400 dark:border-amber-900/30';
+                    
+                    alertHtml += `
+                        <div class="p-3 text-xs border rounded-xl font-medium ${colorClasses}">
+                            ${al.message}
+                        </div>
+                    `;
+                });
+                alertsContainer.innerHTML = alertHtml;
+            }
+
+        } catch (err) {
+            console.error(err);
+        }
+    }
+
+    async function executeFlashAction(action, id) {
+        const card = document.getElementById(`req-card-${id}`);
+        // Effet visuel immédiat (optimistic UI)
+        card.style.opacity = '0.4';
+        card.style.pointerEvents = 'none';
+
+        try {
+            const response = await aiFetch(`/rh/requests/flash-action/${action}/${id}`, { method: 'POST' });
+            if (!response.ok) throw new Error();
+            
+            // Animation de retrait fluide
+            card.classList.add('scale-95', 'opacity-0', 'transition-all', 'duration-300');
+            setTimeout(() => {
+                loadDashboardData(); // Recharge les compteurs et la liste propre
+            }, 300);
+        } catch (err) {
+            alert("Erreur lors du traitement de l'action.");
+            card.style.opacity = '1';
+            card.style.pointerEvents = 'auto';
+        }
+    }
+
+    // Premier chargement automatique au démarrage de l'écran
+    document.addEventListener("DOMContentLoaded", loadDashboardData);
+
+    // Fonction de secours pour fetch standard ou personnalisé si nécessaire
+    async function aiFetch(url, options = {}) {
+        return fetch(url, options);
+    }
+</script>
+{% endblock %}

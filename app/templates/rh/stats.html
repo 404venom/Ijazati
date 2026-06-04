@@ -1,0 +1,178 @@
+{% extends "base.html" %}
+{% block title %}Suivi des Absences Quotidiennes{% endblock %}
+
+{% block content %}
+<div class="p-6 max-w-7xl mx-auto space-y-6">
+
+    <!-- En-tête dynamique -->
+    <div class="flex flex-col sm:flex-row sm:justify-between sm:items-center gap-4 bg-white dark:bg-gray-800 p-6 rounded-2xl border border-gray-100 dark:border-gray-700 shadow-sm">
+        <div>
+            <h1 class="text-2xl font-bold text-gray-900 dark:text-white">Analyse des Absences au Jour le Jour</h1>
+            <p class="text-gray-500 text-sm mt-1">Statistiques basées sur les manquements au pointage quotidien en temps réel.</p>
+        </div>
+        <div class="flex items-center gap-3">
+            <button onclick="loadDailyStats()" class="bg-indigo-50 hover:bg-indigo-100 dark:bg-indigo-950 text-indigo-600 dark:text-indigo-400 px-4 py-2 rounded-xl text-sm font-semibold transition flex items-center gap-2">
+                🔄 Actualiser les présences
+            </button>
+            <a href="/rh/dashboard" class="inline-flex items-center gap-2 text-sm font-semibold text-gray-600 hover:text-gray-900 dark:text-gray-400 ml-2">
+                Retour Dashboard
+            </a>
+        </div>
+    </div>
+
+    <!-- Section Graphiques Opérationnels -->
+    <div class="grid grid-cols-1 lg:grid-cols-2 gap-6">
+        <!-- Graphique 1 : Taux de manquement par service aujourd'hui -->
+        <div class="bg-white dark:bg-gray-800 rounded-2xl border border-gray-100 dark:border-gray-700 shadow-sm p-5">
+            <div class="mb-4">
+                <h2 class="text-base font-bold text-gray-900 dark:text-white">Taux d'Absence par Service (Aujourd'hui)</h2>
+                <p class="text-gray-400 text-xs">Pourcentage d'agents n'ayant pas émargé ce jour</p>
+            </div>
+            <div class="h-64 relative">
+                <canvas id="daily-service-chart"></canvas>
+            </div>
+        </div>
+
+        <!-- Graphique 2 : Tendance des absences cette semaine -->
+        <div class="bg-white dark:bg-gray-800 rounded-2xl border border-gray-100 dark:border-gray-700 shadow-sm p-5">
+            <div class="mb-4">
+                <h2 class="text-base font-bold text-gray-900 dark:text-white">Évolution des Absences (7 derniers jours ouvrés)</h2>
+                <p class="text-gray-400 text-xs">Nombre total d'agents absents par jour à l'échelle du Conseil</p>
+            </div>
+            <div class="h-64 relative">
+                <canvas id="weekly-trend-chart"></canvas>
+            </div>
+        </div>
+    </div>
+
+    <!-- Tableau de Synthèse du Jour -->
+    <div class="bg-white dark:bg-gray-800 rounded-2xl border border-gray-100 dark:border-gray-700 shadow-sm overflow-hidden">
+        <div class="p-5 border-b border-gray-100 dark:border-gray-700 flex justify-between items-center bg-gray-50/50 dark:bg-gray-700/10">
+            <h3 class="text-base font-bold text-gray-900 dark:text-white">Rapport des présences et absences par Service</h3>
+            <span class="text-xs font-medium text-gray-400" id="live-date-indicator"></span>
+        </div>
+        <div class="overflow-x-auto">
+            <table class="min-w-full divide-y divide-gray-200 dark:divide-gray-700 text-sm text-left">
+                <thead class="bg-gray-50 dark:bg-gray-700 text-xs font-bold text-gray-500 dark:text-gray-300 uppercase tracking-wider">
+                    <tr>
+                        <th class="px-6 py-4">Service / Direction</th>
+                        <th class="px-6 py-4 text-center">Effectif Total</th>
+                        <th class="px-6 py-4 text-center text-emerald-600">Présents</th>
+                        <th class="px-6 py-4 text-center text-rose-600">Absents</th>
+                        <th class="px-6 py-4 text-right">Taux d'Absence</th>
+                    </tr>
+                </thead>
+                <tbody id="stats-table-body" class="divide-y divide-gray-100 dark:divide-gray-700 font-medium text-gray-700 dark:text-gray-200">
+                    <tr>
+                        <td colspan="5" class="px-6 py-8 text-center text-gray-400 italic">
+                            Analyse du registre de pointage en cours...
+                        </td>
+                    </tr>
+                </tbody>
+            </table>
+        </div>
+    </div>
+
+</div>
+
+<!-- Graph.js -->
+<script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.0/dist/chart.umd.min.js"></script>
+
+<script>
+    let serviceChart = null;
+    let trendChart = null;
+
+    // Afficher la date du jour proprement
+    document.getElementById('live-date-indicator').textContent = "Situation au " + new Date().toLocaleDateString('fr-FR', { weekday: 'long', day: 'numeric', month: 'long', year: 'numeric' });
+
+    async function loadDailyStats() {
+        const tableBody = document.getElementById('stats-table-body');
+        
+        try {
+            const response = await fetch('/rh/stats-daily');
+            if (!response.ok) throw new Error();
+            const data = await response.json();
+
+            const services = Object.keys(data.by_service);
+
+            // 1. Remplissage du Tableau de Synthèse
+            let html = '';
+            if (services.length === 0) {
+                html = `<tr><td colspan="5" class="px-6 py-8 text-center text-gray-400 italic">Aucun employé actif affecté à un service.</td></tr>`;
+            } else {
+                services.forEach(srv => {
+                    const sData = data.by_service[srv];
+                    const alertColor = sData.absence_rate > 30 ? 'text-rose-600 font-bold' : (sData.absence_rate > 10 ? 'text-amber-500' : 'text-gray-700 dark:text-gray-300');
+                    const badgeColor = sData.absents > 0 ? 'bg-rose-50 text-rose-700 dark:bg-rose-950/30' : 'bg-gray-50 text-gray-400 dark:bg-gray-700';
+                    
+                    html += `
+                        <tr class="hover:bg-gray-50/50 dark:hover:bg-gray-700/30 transition">
+                            <td class="px-6 py-4 font-bold text-gray-900 dark:text-white">${srv}</td>
+                            <td class="px-6 py-4 text-center text-gray-500">${sData.total_agents}</td>
+                            <td class="px-6 py-4 text-center font-semibold text-emerald-600">${sData.presents}</td>
+                            <td class="px-6 py-4 text-center">
+                                <span class="px-2 py-0.5 rounded-md text-xs font-bold ${badgeColor}">${sData.absents}</span>
+                            </td>
+                            <td class="px-6 py-4 text-right ${alertColor}">${sData.absence_rate}%</td>
+                        </tr>
+                    `;
+                });
+            }
+            tableBody.innerHTML = html;
+
+            // 2. Graphique par service (Barres horizontales - plus propre pour les noms de services)
+            if (serviceChart) serviceChart.destroy();
+            serviceChart = new Chart(document.getElementById('daily-service-chart'), {
+                type: 'border' in Chart ? 'bar' : 'bar', // standard bar
+                data: {
+                    labels: services,
+                    datasets: [{
+                        label: "Taux d'absence (%)",
+                        data: services.map(s => data.by_service[s].absence_rate),
+                        backgroundColor: '#f43f5e', // Rose 500 (Couleur alerte absence)
+                        borderRadius: 6,
+                        barPercentage: 0.5
+                    }]
+                },
+                options: {
+                    indexAxis: 'y', // Convertit le graphique en barres horizontales
+                    responsive: true,
+                    maintainAspectRatio: false,
+                    plugins: { legend: { display: false } },
+                    scales: { x: { beginAtZero: true, max: 100, ticks: { callback: v => v + '%' } } }
+                }
+            });
+
+            // 3. Graphique Tendance Hebdomadaire (Ligne de suivi des absents)
+            if (trendChart) trendChart.destroy();
+            trendChart = new Chart(document.getElementById('weekly-trend-chart'), {
+                type: 'line',
+                data: {
+                    labels: data.weekly_trend.map(t => t.date),
+                    datasets: [{
+                        label: "Nombre d'absents",
+                        data: data.weekly_trend.map(t => t.absents),
+                        borderColor: '#6366f1', // Indigo 500
+                        backgroundColor: 'rgba(99, 102, 241, 0.05)',
+                        tension: 0.2,
+                        fill: true,
+                        pointRadius: 4
+                    }]
+                },
+                options: {
+                    responsive: true,
+                    maintainAspectRatio: false,
+                    plugins: { legend: { display: false } },
+                    scales: { y: { beginAtZero: true, ticks: { stepSize: 1 } } }
+                }
+            });
+
+        } catch (err) {
+            console.error(err);
+            tableBody.innerHTML = `<tr><td colspan="5" class="px-6 py-8 text-center text-rose-500 font-semibold">Erreur lors de la lecture du registre de pointage.</td></tr>`;
+        }
+    }
+
+    document.addEventListener("DOMContentLoaded", loadDailyStats);
+</script>
+{% endblock %}

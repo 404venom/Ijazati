@@ -1,0 +1,26 @@
+{% extends "base.html" %}
+{% block content %}
+<div class="p-6 max-w-md mx-auto">
+    <h1 class="text-2xl font-bold mb-4">Export pour la paie</h1>
+    <form method="post" action="/rh/exports/paie/generate" class="space-y-4">
+        <div>
+            <label>Mois</label>
+            <select name="month" class="w-full p-2 border rounded">
+                {% for m in range(1,13) %}<option value="{{ m }}">{{ m }}</option>{% endfor %}
+            </select>
+        </div>
+        <div>
+            <label>Année</label>
+            <input type="number" name="year" value="{{ now.year }}" class="w-full p-2 border rounded">
+        </div>
+        <div>
+            <label>Format</label>
+            <select name="format" class="w-full p-2 border rounded">
+                <option value="excel">Excel</option>
+                <option value="csv">CSV</option>
+            </select>
+        </div>
+        <button type="submit" class="bg-blue-600 text-white px-4 py-2 rounded">Exporter</button>
+    </form>
+</div>
+{% endblock %}
